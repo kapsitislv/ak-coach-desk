@@ -1,0 +1,89 @@
+{
+  "name": "AKF — Coach Desk: vienreizējs maksājums",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "YOUR_RANDOM_WEBHOOK_PATH",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson"
+      },
+      "id": "4c1adb65-cefe-4e8c-9c0e-39e6cb453ddc",
+      "name": "Coach Desk pieprasījums",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Validate the request from the dashboard and shape one sheet row.\nconst raw = $input.first().json;\nconst b = raw.body && typeof raw.body === 'object' ? raw.body : raw;\nconst name = String(b.name ?? '').trim();\nconst service = String(b.service ?? '').trim();\nconst amount = Number(String(b.amount ?? '').replace(',', '.'));\nconst due = String(b.dueDate ?? '').trim();\nconst m = due.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);\nif (!name) throw new Error('Trūkst klienta vārda (name).');\nif (!service) throw new Error('Trūkst pakalpojuma (service).');\nif (!(amount > 0) || amount > 100000) throw new Error('Nederīga summa (amount).');\nif (!m) throw new Error('Apmaksas termiņam jābūt formātā YYYY-MM-DD (dueDate).');\nconst dueLv = `${m[3]}.${m[2]}.${m[1]}.`;\nconst rand = Math.random().toString(36).slice(2, 6).toUpperCase();\nconst id = `ONEOFF-${m[1].slice(2)}${m[2]}${m[3]}-${rand}`;\nconst paid = b.paid === true || b.paid === 'true' || b.paid === 'Jā';\nreturn [{ json: { id, name, service, amount, dueLv, paid: paid ? 'Jā' : 'Nē' } }];"
+      },
+      "id": "970ad9fe-b91a-4998-b9c1-5e5ee46c7880",
+      "name": "Pārbaudīt un sagatavot rindu",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "resource": "sheet",
+        "operation": "append",
+        "authentication": "oAuth2",
+        "documentId": { "__rl": true, "mode": "id", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "__rl": true, "mode": "name", "value": "Klienti" },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Klienta vārds": "={{ $json.name }}",
+            "Klienta ID": "={{ $json.id }}",
+            "Statuss": "ONE_OFF",
+            "Pakalpojums": "={{ $json.service }}",
+            "Likme (EUR/mēn)": "={{ $json.amount }}",
+            "Rēķins nosūtīts": "Nē",
+            "Apmaksas termiņš": "={{ $json.dueLv }}",
+            "Apmaksa saņemta": "={{ $json.paid }}",
+            "Piezīmes": "Vienreizējs maksājums · pievienots no Coach Desk"
+          },
+          "schema": [
+            { "id": "Klienta vārds", "displayName": "Klienta vārds", "type": "string", "display": true, "canBeUsedToMatch": true },
+            { "id": "Klienta ID", "displayName": "Klienta ID", "type": "string", "display": true, "canBeUsedToMatch": true },
+            { "id": "Statuss", "displayName": "Statuss", "type": "string", "display": true, "canBeUsedToMatch": true },
+            { "id": "Pakalpojums", "displayName": "Pakalpojums", "type": "string", "display": true, "canBeUsedToMatch": true },
+            { "id": "Likme (EUR/mēn)", "displayName": "Likme (EUR/mēn)", "type": "string", "display": true, "canBeUsedToMatch": true },
+            { "id": "Rēķins nosūtīts", "displayName": "Rēķins nosūtīts", "type": "string", "display": true, "canBeUsedToMatch": true },
+            { "id": "Apmaksas termiņš", "displayName": "Apmaksas termiņš", "type": "string", "display": true, "canBeUsedToMatch": true },
+            { "id": "Apmaksa saņemta", "displayName": "Apmaksa saņemta", "type": "string", "display": true, "canBeUsedToMatch": true },
+            { "id": "Piezīmes", "displayName": "Piezīmes", "type": "string", "display": true, "canBeUsedToMatch": true }
+          ]
+        },
+        "options": { "cellFormat": "USER_ENTERED" }
+      },
+      "id": "d9f78035-5a36-4ac5-b127-c9aae2f347e1",
+      "name": "Pievienot rindu Klienti",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [480, 0]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const r = $('Pārbaudīt un sagatavot rindu').first().json;\nreturn [{ json: { ok: true, id: r.id, name: r.name, service: r.service, amount: r.amount, dueDate: r.dueLv, paid: r.paid } }];"
+      },
+      "id": "9e522172-f734-46b4-b4c8-0c4c19f35c85",
+      "name": "Atbilde Coach Desk",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 0]
+    }
+  ],
+  "connections": {
+    "Coach Desk pieprasījums": { "main": [[{ "node": "Pārbaudīt un sagatavot rindu", "type": "main", "index": 0 }]] },
+    "Pārbaudīt un sagatavot rindu": { "main": [[{ "node": "Pievienot rindu Klienti", "type": "main", "index": 0 }]] },
+    "Pievienot rindu Klienti": { "main": [[{ "node": "Atbilde Coach Desk", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}

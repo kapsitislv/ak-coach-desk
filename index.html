@@ -1,0 +1,1121 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>AK Coach Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: AK Fitness "brutalist-lite" — fixed blurred top bar, KPI strip, then a 12-col grid:
+   weekly to-do beside consultations, billing full width, clients folded. Sharp 2px corners, thin borders, noise.
+   Theme: the page's own switch (Gaišs / Tumšs) sets data-ak on <html>; light is the default.
+   Light is a soft zinc grey rather than white, so it is easy on the eyes. */
+:root {
+  --red: #d70c32;
+  --red-soft: #e23a5a;
+  --red-wash: rgba(215, 12, 50, 0.07);
+  --bg: #e8e8eb;
+  --surface: #f3f3f5;
+  --surface-2: #e2e2e6;
+  --fg: #1c1c21;
+  --muted: #4d4d56;
+  --faint: #85858f;
+  --line: #d3d3d9;
+  --line-strong: #c0c0c8;
+  --good: #1d7a43;
+  --good-wash: rgba(29, 122, 67, 0.1);
+  --warn: #a35a0a;
+  --warn-wash: rgba(163, 90, 10, 0.1);
+  --bar-out: #eeb0bc;
+  --font: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --r: 2px;
+  color-scheme: light;
+}
+:root[data-ak="dark"] {
+  --red-soft: #ef4464;
+  --red-wash: rgba(239, 68, 100, 0.12);
+  --bg: #09090b; --surface: #111113; --surface-2: #18181b; --fg: #fafafa;
+  --muted: #d4d4d8; --faint: #71717a; --line: rgba(255,255,255,0.07); --line-strong: rgba(255,255,255,0.14);
+  --good: #4ade80; --good-wash: rgba(74,222,128,0.12); --warn: #fbbf24; --warn-wash: rgba(251,191,36,0.12);
+  --bar-out: #5c1a27; color-scheme: dark;
+}
+.theme-seg button { padding: 5px 9px; font-size: 10px; }
+@media (max-width: 480px) { .topbar .today { display: none; } }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--red); color: #fff; }
+.noise { position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .6;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E"); }
+
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+.wrap { max-width: 1280px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); position: relative; z-index: 1; }
+.topbar .wrap { display: flex; align-items: center; gap: 16px; height: 64px; }
+.logo { font-weight: 800; letter-spacing: -0.04em; font-size: 22px; display: flex; align-items: baseline; gap: 2px; }
+.logo b { color: var(--red); }
+.logo-sub { font-family: var(--mono); font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--faint); border-left: 1px solid var(--line-strong); padding-left: 12px; }
+.spacer { flex: 1; }
+.today { font-family: var(--mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+
+main.wrap { padding-block: 32px 64px; display: flex; flex-direction: column; gap: 32px; }
+
+h1 { font-size: clamp(28px, 5vw, 48px); line-height: 1; font-weight: 800; letter-spacing: -0.035em; text-transform: uppercase; margin: 0; text-wrap: balance; }
+h1 em { font-style: normal; background: linear-gradient(90deg, var(--red), var(--red-soft)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+h2 { font-size: 15px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin: 0; }
+.label { font-family: var(--mono); font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--faint); }
+.hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.hero p { margin: 8px 0 0; color: var(--muted); font-weight: 300; max-width: 60ch; }
+
+.banner { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 16px; border: 1px dashed var(--red); background: var(--red-wash); border-radius: var(--r); font-size: 14px; }
+.banner span { flex: 1; min-width: 200px; }
+
+/* KPI strip */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); background: var(--surface); border-radius: var(--r); }
+.kpi { padding: 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.kpi + .kpi { border-left: 1px solid var(--line); }
+.kpi .val { font-size: clamp(24px, 3.4vw, 36px); font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.kpi .val.red { color: var(--red); }
+.kpi .sub { font-size: 13px; color: var(--muted); }
+@media (max-width: 760px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi:nth-child(3) { border-left: 0; }
+  .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+
+.grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; }
+.col-8 { grid-column: span 7; } .col-4 { grid-column: span 5; } .col-12 { grid-column: 1 / -1; }
+/* Right column: consultations above other tasks */
+.side { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.tasks-panel { flex: 1; }
+.task-add { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+.task-add .full { grid-column: 1 / -1; }
+.task-add input { width: 100%; min-width: 0; border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r); padding: 7px 10px; font-size: 14px; }
+.task-add input[type="date"] { width: auto; font-size: 13px; }
+.task-add .btn-primary { padding: 7px 14px; }
+.tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.task { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.task:last-child { border-bottom: 0; }
+.task .tick, .task .tick[aria-checked="true"] { padding: 0; border: 0; background: none; margin-top: 2px; }
+.task-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.task-main .t { font-size: 14px; overflow-wrap: anywhere; }
+.task-main .meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.task-main .due { font-family: var(--mono); font-size: 11px; letter-spacing: .04em; }
+.task.is-late .due { color: var(--red); font-weight: 500; }
+.task.is-today .due { color: var(--warn); font-weight: 500; }
+.task.is-done .t { text-decoration: line-through; color: var(--faint); }
+.task-done-toggle { font-size: 12px; color: var(--muted); background: none; border: 0; padding: 6px 0 0; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1000px) { .col-8, .col-4 { grid-column: 1 / -1; } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); min-width: 0; display: flex; flex-direction: column; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.panel-head h2 { flex: 1; min-width: 140px; }
+.panel-body { padding: 20px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+/* Buttons */
+button, select, input, textarea { font: inherit; color: inherit; }
+.btn { appearance: none; border: 1px solid var(--line-strong); background: transparent; border-radius: var(--r); padding: 7px 12px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; transition: border-color .15s, background .15s, color .15s; white-space: nowrap; }
+.btn:hover { border-color: var(--fg); }
+.btn:focus-visible, .chip:focus-visible, .seg button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.btn-primary { position: relative; border: 0; background: var(--red); color: #fff; transform: skewX(-10deg); padding: 8px 16px; overflow: hidden; }
+.btn-primary > span { display: block; transform: skewX(10deg); position: relative; }
+.btn-primary::before { content: ""; position: absolute; inset: 0; background: var(--fg); transform: translateX(-101%); transition: transform .25s cubic-bezier(.16,1,.3,1); }
+.btn-primary:hover::before { transform: translateX(0); }
+.btn-primary:hover { color: var(--bg); }
+.btn-ghost { border-color: transparent; color: var(--muted); padding: 6px 8px; }
+.btn-ghost:hover { color: var(--red); border-color: transparent; }
+.btn-danger { color: var(--red); border-color: var(--red); }
+.icon-btn { width: 32px; height: 32px; padding: 0; display: inline-grid; place-items: center; font-size: 14px; letter-spacing: 0; }
+
+.seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--r); }
+.seg button { appearance: none; border: 0; background: transparent; padding: 6px 10px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--line-strong); }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper .cur { font-family: var(--mono); font-size: 12px; letter-spacing: .1em; text-transform: uppercase; min-width: 9.5em; text-align: center; }
+
+/* Chart */
+.chart-wrap { overflow-x: auto; }
+.chart { display: block; width: 100%; min-width: 480px; height: auto; }
+.chart text { font-family: var(--mono); font-size: 10px; fill: var(--faint); letter-spacing: .06em; }
+.chart .grid-l { stroke: var(--line); stroke-width: 1; }
+.chart .bar-paid { fill: var(--red); }
+.chart .bar-out { fill: var(--bar-out); }
+.chart .bar-hit { fill: transparent; cursor: pointer; }
+.chart .sel-bg { fill: none; stroke: var(--line-strong); stroke-dasharray: 3 3; }
+.chart .val-l { fill: var(--fg); font-weight: 500; }
+.chart .cur-l { fill: var(--fg); }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+
+/* Tables / lists */
+.table-wrap { overflow-x: auto; border-top: 1px solid var(--line); margin: 0 -20px -20px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-family: var(--mono); font-weight: 400; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--faint); padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+th:first-child, td:first-child { padding-left: 20px; }
+th:last-child, td:last-child { padding-right: 20px; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.date { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.who { font-weight: 600; }
+.svc { font-size: 12px; color: var(--muted); }
+.row-actions { display: flex; justify-content: flex-end; gap: 4px; white-space: nowrap; }
+.tfoot td { font-weight: 700; border-top: 1px solid var(--line-strong); }
+
+.chip { appearance: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid currentColor; border-radius: 9999px; padding: 3px 10px; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; background: transparent; cursor: pointer; white-space: nowrap; }
+.chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.chip.paid, .chip.given { color: var(--good); background: var(--good-wash); }
+.chip.due { color: var(--warn); background: var(--warn-wash); }
+.chip.late { color: var(--red); background: var(--red-wash); }
+.chip.static { cursor: default; }
+.ex { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); border: 1px solid var(--line-strong); padding: 0 4px; margin-left: 6px; vertical-align: 2px; }
+
+/* Consultations */
+.consults { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.consult { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.consult:first-child { padding-top: 0; }
+.consult:last-child { border-bottom: 0; padding-bottom: 0; }
+.cal { border: 1px solid var(--line-strong); border-radius: var(--r); text-align: center; overflow: hidden; }
+.cal .m { font-family: var(--mono); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; background: var(--red); color: #fff; padding: 2px 0; }
+.cal .d { font-size: 22px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.cal .w { font-family: var(--mono); font-size: 9px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); padding-bottom: 3px; }
+.consult.next .cal { border-color: var(--red); }
+.consult-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.consult-main .meta { font-size: 13px; color: var(--muted); }
+.consult-main .note { font-size: 13px; color: var(--muted); font-weight: 300; overflow-wrap: anywhere; }
+.consult.done { opacity: .55; }
+.consult.done .who { text-decoration: line-through; }
+.rel { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--red); }
+
+/* Feedback board */
+.fb-progress { display: flex; align-items: center; gap: 12px; }
+.fb-bar { flex: 1; height: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.fb-bar i { display: block; height: 100%; background: var(--red); transition: width .3s ease; }
+.fb-count { font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0; border: 1px solid var(--line); border-radius: var(--r); }
+.fb { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0; margin: 0 -1px -1px 0; }
+.fb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.fb-top .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb .meta { font-size: 12px; color: var(--muted); }
+.fb textarea { width: 100%; min-height: 34px; resize: vertical; border: 1px solid var(--line); background: var(--surface-2); border-radius: var(--r); padding: 6px 8px; font-size: 13px; }
+.fb.is-given { background: color-mix(in srgb, var(--good-wash) 40%, transparent); }
+
+/* Forms */
+.form { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r); }
+.form .full { grid-column: 1 / -1; }
+.form label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.form input, .form select, .form textarea { width: 100%; border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r); padding: 8px 10px; font-size: 14px; }
+.form .actions { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.form .err { color: var(--red); font-size: 13px; margin-right: auto; }
+
+.empty { padding: 24px; text-align: center; color: var(--muted); border: 1px dashed var(--line-strong); border-radius: var(--r); font-size: 14px; }
+.empty b { display: block; color: var(--fg); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; font-size: 13px; margin-bottom: 4px; }
+.status-line { font-size: 13px; color: var(--muted); }
+.sync { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-size: 13px; color: var(--muted); padding: 8px 12px; border: 1px solid var(--line); background: var(--surface-2); border-radius: var(--r); }
+.sync .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.sync.ok .dot { background: var(--good); }
+.sync.bad { border-color: var(--red); }
+.sync.bad .dot { background: var(--red); }
+.sync span:nth-child(2) { flex: 1; min-width: 200px; }
+.inv { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+td select { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r); padding: 4px 6px; font-size: 13px; }
+tr.paused td { color: var(--faint); }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 10px 16px; border-radius: var(--r); font-size: 13px; font-weight: 600; z-index: 20; }
+
+.anim-in { animation: animIn .5s cubic-bezier(.16,1,.3,1) both; }
+@keyframes animIn { from { transform: translateY(12px); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (max-width: 560px) {
+  .logo-sub { display: none; }
+  .consult { grid-template-columns: 56px minmax(0, 1fr); }
+  .consult .row-actions { grid-column: 2; justify-content: flex-start; }
+}
+/* Weekly tick-offs: two per client (Treniņi, Atgriezeniskā saite) */
+.ticks { display: flex; flex-wrap: wrap; gap: 8px; }
+.tick { appearance: none; display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r); padding: 6px 10px; font-size: 12px; font-weight: 600; letter-spacing: .04em; cursor: pointer; transition: border-color .15s, background .15s; }
+.tick:hover { border-color: var(--fg); }
+.tick .box { width: 16px; height: 16px; border: 1.5px solid var(--faint); border-radius: 2px; display: grid; place-items: center; flex: none; }
+.tick[aria-checked="true"] { border-color: var(--good); background: var(--good-wash); color: var(--good); }
+.tick[aria-checked="true"] .box { background: var(--good); border-color: var(--good); }
+.tick[aria-checked="true"] .box::after { content: ""; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.tick:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.tick small { font-weight: 400; color: var(--muted); letter-spacing: 0; }
+.fb.is-done { background: color-mix(in srgb, var(--good-wash) 40%, transparent); }
+.fb-sub { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+/* Compact hero: name on the left, today's one-line brief on the right */
+main.wrap { gap: 24px; }
+.hero { align-items: flex-end; }
+.hero h1 { font-size: clamp(26px, 3.4vw, 36px); }
+.hero > p { margin: 0; max-width: 60ch; font-size: 14px; color: var(--muted); text-align: right; }
+.hero > p b { color: var(--fg); font-weight: 600; }
+@media (max-width: 760px) { .hero > p { text-align: left; } }
+
+/* Weekly to-do list: one row per client, most urgent first */
+.wk { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--r); }
+.wk-row { display: grid; grid-template-columns: 3px minmax(0, 1fr) auto auto; column-gap: 12px; align-items: center; border-bottom: 1px solid var(--line); }
+.wk-row:last-child { border-bottom: 0; }
+.wk-row .stripe { align-self: stretch; background: var(--warn); }
+.wk-row.late .stripe { background: var(--red); }
+.wk-row.due-today .stripe { background: var(--red-soft); }
+.wk-row.done .stripe { background: var(--good); }
+.wk-row.done .who { color: var(--muted); }
+.wk-main { min-width: 0; padding-block: 9px; display: flex; flex-direction: column; gap: 1px; }
+.wk-main .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.wk-main .meta { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wk-main .meta .when { font-weight: 600; }
+.wk-row.late .meta .when { color: var(--red); }
+.wk-row .ticks { flex-wrap: nowrap; gap: 6px; }
+.wk-row .tick { padding: 5px 9px; font-size: 12px; }
+.wk-row .note-btn { position: relative; margin-right: 8px; }
+.wk-row .note-btn.has::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+.wk-note { grid-column: 2 / -1; padding: 0 8px 10px 0; }
+.wk-note textarea { width: 100%; min-height: 56px; resize: vertical; border: 1px solid var(--line-strong); background: var(--surface-2); border-radius: var(--r); padding: 6px 8px; font-size: 13px; }
+.more { width: 100%; text-align: center; }
+@media (max-width: 640px) {
+  .wk-row { grid-template-columns: 3px minmax(0, 1fr) auto; }
+  .wk-row .ticks { grid-column: 2 / 3; padding-bottom: 9px; }
+  .wk-row .note-btn { grid-row: 1; grid-column: 3; }
+}
+
+/* Billing: chart beside this month's invoices */
+.bill-split { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px; align-items: start; }
+.bill-chart { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.bill-list { min-width: 0; max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r); }
+.bill-list .svc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+.bill-list th { position: sticky; top: 0; background: var(--surface); z-index: 1; }
+.bill-list th:first-child, .bill-list td:first-child { padding-left: 12px; }
+.bill-list th:last-child, .bill-list td:last-child { padding-right: 8px; }
+@media (max-width: 1000px) { .bill-split { grid-template-columns: minmax(0, 1fr); } }
+
+/* Clients: folded away until needed */
+.cli-panel > summary { list-style: none; cursor: pointer; border-bottom: 0; }
+.cli-panel > summary::-webkit-details-marker { display: none; }
+.cli-panel[open] > summary { border-bottom: 1px solid var(--line); }
+.cli-panel .caret { display: inline-block; transition: transform .15s; color: var(--faint); }
+.cli-panel[open] .caret { transform: rotate(90deg); }
+.cli-panel > summary:focus-visible { outline: 2px solid var(--red); outline-offset: -2px; }
+</style>
+
+<script>
+  // Apply the saved theme before anything paints (light unless this viewer picked dark).
+  (() => { let t = "light"; try { t = localStorage.getItem("ak-theme") || "light"; } catch (e) {} document.documentElement.dataset.ak = t === "dark" ? "dark" : "light"; })();
+</script>
+<div class="noise" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="logo">AK<b>.</b></div>
+    <div class="logo-sub">Coach Desk</div>
+    <div class="spacer"></div>
+    <div class="today" id="today"></div>
+    <div class="seg theme-seg" role="group" aria-label="Izskats"><button type="button" data-theme-set="light">Gaišs</button><button type="button" data-theme-set="dark">Tumšs</button></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero anim-in">
+    <div>
+      <div class="label">AK Fitness · Anna</div>
+      <h1>Treneres <em>panelis</em></h1>
+    </div>
+    <p id="heroLine"></p>
+  </section>
+
+  <div class="banner" id="exampleBanner" hidden>
+    <span>Tu skaties <b>piemēra datus</b>. Pievieno īstos datus un tad izdzēs piemērus.</span>
+    <button class="btn btn-danger" id="clearEx">Dzēst piemērus</button>
+  </div>
+  <div class="banner" id="offline" hidden>
+    <span>Saglabātie dati šajā skatā neielādējas. Atver lapu claude.ai, ielogojusies, lai tos redzētu un mainītu.</span>
+  </div>
+
+  <section class="kpis" aria-label="Kopsavilkums">
+    <div class="kpi"><div class="label" id="kMonthLbl">Šomēnes</div><div class="val" id="kMonth">0 €</div><div class="sub" id="kMonthSub">&nbsp;</div></div>
+    <div class="kpi"><div class="label">Konsultācijas · gaidāmās</div><div class="val" id="kCon">0</div><div class="sub" id="kConSub">&nbsp;</div></div>
+    <div class="kpi"><div class="label">Uzdevumi · atvērti</div><div class="val" id="kTask">0</div><div class="sub" id="kTaskSub">&nbsp;</div></div>
+    <div class="kpi"><div class="label">Nedēļas pārskati</div><div class="val" id="kFb">0/0</div><div class="sub" id="kFbSub">&nbsp;</div></div>
+  </section>
+
+  <div class="grid">
+    <!-- Weekly workouts + feedback -->
+    <section class="panel col-8" aria-labelledby="hFb">
+      <div class="panel-head">
+        <h2 id="hFb">Nedēļas pārskati</h2>
+        <div class="seg" role="group" aria-label="Filtrs"><button id="fTodo" aria-pressed="true">Jāizdara</button><button id="fAll" aria-pressed="false">Visi</button></div>
+        <div class="stepper" aria-label="Nedēļa">
+          <button class="btn icon-btn" id="wPrev" aria-label="Iepriekšējā nedēļa">‹</button>
+          <span class="cur" id="wCur"></span>
+          <button class="btn icon-btn" id="wNext" aria-label="Nākamā nedēļa">›</button>
+        </div>
+      </div>
+      <div class="panel-body">
+        <div class="fb-progress"><div class="fb-bar"><i id="fbBar" style="width:0"></i></div><span class="fb-count" id="fbCount">0 no 0 pabeigti</span></div>
+        <div class="fb-sub" id="fbSub"></div>
+        <ul class="wk" id="fbGrid"></ul>
+        <button class="btn more" id="fbMore" hidden></button>
+      </div>
+    </section>
+
+    <div class="col-4 side">
+    <!-- Consultations -->
+    <section class="panel" aria-labelledby="hCons">
+      <div class="panel-head">
+        <h2 id="hCons">Konsultācijas</h2>
+        <div class="seg" role="group" aria-label="Rādīt"><button id="cUp" aria-pressed="true">Gaidāmās</button><button id="cPast" aria-pressed="false">Pagājušās</button></div>
+        <button class="btn btn-primary" id="addConBtn"><span>+ Pierakstīt</span></button>
+      </div>
+      <div class="panel-body">
+        <form class="form" id="conForm" hidden>
+          <label class="full">Klients<input id="cClient" list="clientNames" required autocomplete="off"></label>
+          <label>Datums<input id="cDate" type="date" required></label>
+          <label>Laiks<input id="cTime" type="time" value="10:00"></label>
+          <label>Veids<select id="cKind"><option>Pirmā konsultācija</option><option>Atkārtota konsultācija</option><option>Ēdienkartes pārskats</option><option>Ķermeņa sastāva mērījumi</option></select></label>
+          <label>Kur<select id="cWhere"><option>Tiešsaistē</option><option>Klātienē</option><option>Telefoniski</option></select></label>
+          <label class="full">Piezīmes<input id="cNotes" placeholder="piem., paņemt līdzi ēšanas dienasgrāmatu"></label>
+          <div class="actions"><span class="err" id="cErr"></span><button type="button" class="btn btn-ghost" data-close="conForm">Atcelt</button><button class="btn btn-primary" type="submit"><span>Pierakstīt</span></button></div>
+        </form>
+        <ul class="consults" id="conList"></ul>
+        <button class="btn more" id="conMore" hidden></button>
+      </div>
+    </section>
+
+    <!-- Other tasks & reminders (not tied to the weekly check-ins) -->
+    <section class="panel tasks-panel" aria-labelledby="hTasks">
+      <div class="panel-head">
+        <h2 id="hTasks">Citi uzdevumi</h2>
+        <span class="status-line" id="taskCount"></span>
+      </div>
+      <div class="panel-body">
+        <form class="task-add" id="taskForm" autocomplete="off">
+          <input id="tTitle" maxlength="160" placeholder="Jauns uzdevums vai atgādinājums…" aria-label="Uzdevums" required>
+          <input id="tDue" type="date" aria-label="Termiņš (nav obligāts)" title="Termiņš (nav obligāts)">
+          <button class="btn btn-primary" type="submit"><span>+</span></button>
+          <input id="tClient" list="clientNames" maxlength="120" placeholder="Klients (nav obligāts)" aria-label="Klients (nav obligāts)" class="full">
+        </form>
+        <ul class="tasks" id="taskList"></ul>
+        <button class="btn more" id="taskMore" hidden></button>
+      </div>
+    </section>
+    </div>
+
+    <!-- Billing -->
+    <section class="panel col-12" aria-labelledby="hBill">
+      <div class="panel-head">
+        <h2 id="hBill">Norēķini</h2>
+        <div class="stepper" aria-label="Norēķinu mēnesis">
+          <button class="btn icon-btn" id="mPrev" aria-label="Iepriekšējais mēnesis">‹</button>
+          <span class="cur" id="mCur"></span>
+          <button class="btn icon-btn" id="mNext" aria-label="Nākamais mēnesis">›</button>
+        </div>
+        <a class="btn" href="https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit" target="_blank" rel="noopener">Atvērt tabulu ↗</a>
+        <button class="btn btn-primary" id="addPayBtn" title="Pievieno vienreizēja maksājuma rindu Klienti tabulā. Rēķins netiek sūtīts."><span>+ Vienreizējs maksājums</span></button>
+      </div>
+      <div class="panel-body">
+        <div class="sync" id="sync"><span class="dot"></span><span id="syncText">Savienojas ar norēķinu tabulu…</span><button class="btn" id="syncBtn" hidden>Savienot tabulu</button></div>
+
+        <form class="form" id="payForm" hidden>
+          <p class="full status-line" style="margin:0">Pievieno rindu <b>Klienti</b> tabulā ar <span class="inv">Statuss = ONE_OFF</span>. Rēķins un atgādinājums netiek sūtīti, un mēneša beigās pēc arhīva kopijas rinda tiek dzēsta.</p>
+          <label>Klienta vārds<input id="pClient" list="clientNames" required autocomplete="off" maxlength="120"></label>
+          <label>Pakalpojums<input id="pSvc" list="svcNames" required autocomplete="off" maxlength="120"></label>
+          <label>Summa (€)<input id="pAmt" type="number" min="0.01" step="0.01" required></label>
+          <label>Apmaksas termiņš<input id="pDate" type="date" required></label>
+          <label>Statuss<select id="pPaid"><option value="0">Vēl nav apmaksāts</option><option value="1">Jau apmaksāts</option></select></label>
+          <div class="actions"><span class="err" id="pErr" role="alert"></span><button type="button" class="btn btn-ghost" data-close="payForm">Atcelt</button><button class="btn btn-primary" type="submit" id="pSubmit"><span>Pievienot tabulai</span></button></div>
+          <datalist id="svcNames"></datalist>
+        </form>
+
+        <div class="bill-split">
+          <div class="bill-chart">
+            <div class="chart-wrap"><svg class="chart" id="chart" viewBox="0 0 720 220" role="img" aria-label="Izrakstīts katru mēnesi šogad"></svg></div>
+            <div class="legend"><span><i style="background:var(--red)"></i>Apmaksāts</span><span><i style="background:var(--bar-out)"></i>Vēl nav apmaksāts</span><span>Klikšķini uz mēneša, lai to atvērtu</span></div>
+          </div>
+          <div class="bill-list">
+            <table>
+              <thead><tr><th>Termiņš</th><th>Klients</th><th class="num">Summa</th><th>Statuss</th><th></th></tr></thead>
+              <tbody id="payRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Clients -->
+    <details class="panel col-12 cli-panel" id="cliPanel">
+      <summary class="panel-head">
+        <h2 id="hCli"><span class="caret" aria-hidden="true">▸</span> Klienti</h2>
+        <span class="status-line" id="cliCount"></span>
+        <a class="btn" href="https://docs.google.com/spreadsheets/d/YOUR_GOOGLE_SHEET_ID/edit" target="_blank" rel="noopener">Labot tabulā ↗</a>
+      </summary>
+      <div class="panel-body">
+        <p class="status-line" style="margin:0">Klienti, likmes un rēķini nāk no <b>Klienti</b> tabulas. Pārskata dienu un to, vai klientam ir nedēļas pārskati, iestati šeit.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Klients</th><th>Pakalpojums</th><th class="num">Likme / mēn.</th><th class="num">Diena</th><th>Pašreizējais rēķins</th><th>Pārskata diena</th><th>Nedēļas pārskati</th></tr></thead>
+            <tbody id="cliRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </div>
+  <datalist id="clientNames"></datalist>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  const SERVICES = [
+    { name: "Online Coaching", fee: 239, monthly: true },
+    { name: "Treniņu Coaching", fee: 135, monthly: true },
+    { name: "Uztura konsultācija", fee: 89, monthly: false },
+    { name: "Fitnesa Konsultācija", fee: 89, monthly: false },
+    { name: "Treniņu Plāns", fee: 39, monthly: false },
+  ];
+  const DAYS = ["svētdiena","pirmdiena","otrdiena","trešdiena","ceturtdiena","piektdiena","sestdiena"];
+  const DAYS_SHORT = ["Sv","Pr","Ot","Tr","Ce","Pk","Se"];
+  const MONTHS = ["janv.","febr.","marts","apr.","maijs","jūn.","jūl.","aug.","sept.","okt.","nov.","dec."];
+  const MONTHS_CHART = ["JAN","FEB","MAR","APR","MAI","JŪN","JŪL","AUG","SEP","OKT","NOV","DEC"];
+  const MONTHS_LONG = ["janvāris","februāris","marts","aprīlis","maijs","jūnijs","jūlijs","augusts","septembris","oktobris","novembris","decembris"];
+  // Locative ("in July") for phrases like "jūlijā".
+  const MONTHS_IN = ["janvārī","februārī","martā","aprīlī","maijā","jūnijā","jūlijā","augustā","septembrī","oktobrī","novembrī","decembrī"];
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+  const eur = (n) => (Math.round(n * 100) / 100).toLocaleString("lv-LV", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + " €";
+  const pad = (n) => String(n).padStart(2, "0");
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+  const monday = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const fmtShort = (d) => `${d.getDate()}. ${MONTHS[d.getMonth()]}`;
+  // Latvian plural for counts: 1, 21, 31… take the singular form (except 11).
+  const pl = (n, one, many) => (n % 10 === 1 && n % 100 !== 11 ? one : many);
+
+  const now = new Date();
+  const todayISO = iso(now);
+  const state = {
+    clients: [], prefs: [], payments: [], consults: [], feedback: [], tasks: [], paymentsLoaded: false,
+    taskShowAll: false, taskShowDone: false,
+    month: { y: now.getFullYear(), m: now.getMonth() },
+    week: monday(now),
+    consultView: "up", fbFilter: "todo", fbShowAll: false, conShowAll: false, openNotes: new Set(),
+    confirm: null,
+  };
+  let db = null, skipFb = false;
+  const body = (x) => { if (!x) return {}; const { id, ...rest } = x; return rest; };
+
+  // --- theme switch (per viewer, remembered in this browser)
+  function setTheme(t) {
+    document.documentElement.dataset.ak = t;
+    document.querySelectorAll("[data-theme-set]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.themeSet === t)));
+  }
+  setTheme(document.documentElement.dataset.ak || "light");
+  document.querySelectorAll("[data-theme-set]").forEach((b) => b.addEventListener("click", () => {
+    setTheme(b.dataset.themeSet);
+    try { localStorage.setItem("ak-theme", b.dataset.themeSet); } catch (e) {}
+  }));
+
+  $("today").textContent =`${DAYS_SHORT[now.getDay()]}, ${now.getDate()}. ${MONTHS[now.getMonth()]} ${now.getFullYear()}`;
+
+  // --- toast
+  let toastT;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => (t.hidden = true), 2400); }
+  function fail(e) { console.error(e); toast(e && e.code === "quota_exceeded" ? "Krātuve ir pilna. Vispirms izdzēs vecus ierakstus." : "Neizdevās saglabāt. Pārbaudi, vai esi ielogojusies, un mēģini vēlreiz."); }
+
+  // --- selects
+  $("svcNames").innerHTML = SERVICES.map((s) => `<option value="${esc(s.name)}"></option>`).join("");
+  $("pSvc").addEventListener("change", () => { const s = SERVICES.find((x) => x.name === $("pSvc").value); if (s && s.fee && !$("pAmt").value) $("pAmt").value = s.fee; });
+
+  // --- forms toggle
+  function openForm(id, init) { const f = $(id); f.hidden = !f.hidden; if (!f.hidden) { init && init(); f.querySelector("input,select")?.focus(); } }
+  document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", () => { $(b.dataset.close).hidden = true; }));
+  $("addPayBtn").onclick = () => openForm("payForm", () => {
+    $("pErr").textContent = ""; $("pClient").value = ""; $("pSvc").value = "Uztura konsultācija"; $("pAmt").value = 89; $("pPaid").value = "0";
+    const { y, m } = state.month; $("pDate").value = (y === now.getFullYear() && m === now.getMonth()) ? iso(addDays(now, 7)) : `${y}-${pad(m + 1)}-01`;
+  });
+  $("addConBtn").onclick = () => openForm("conForm", () => { $("cErr").textContent = ""; $("cClient").value = ""; $("cNotes").value = ""; $("cDate").value = iso(addDays(now, 1)); });
+
+  function needDb(errEl) { if (!db) { errEl.textContent = "Saglabāšanai lapai jābūt atvērtai claude.ai, ielogojoties."; return false; } return true; }
+
+  // One-off payment → n8n "AKF — Coach Desk: vienreizējs maksājums", which appends the row to Klienti.
+  // execute_workflow only starts the run, so the result is read back with get_execution.
+  const N8N = "N8N", ONEOFF_WORKFLOW = "YOUR_N8N_WORKFLOW_ID";
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  function n8nError(e) {
+    const c = e && e.code;
+    if (c === "needs_reauth") return "N8N savienojums jāatjauno: claude.ai Settings › Connectors.";
+    if (c === "server_not_connected" || c === "selection_required") return "Pievieno N8N savienojumu claude.ai Settings › Connectors, lai varētu pievienot rindas tabulai.";
+    if (c === "approval_required" || c === "not_in_manifest" || c === "consent_required") return "Lai pievienotu tabulai, vajag tavu atļauju N8N. Spied “Pievienot tabulai” vēlreiz un atļauj.";
+    if (c === "blocked_by_policy") return "Tava organizācija šai lapai bloķē N8N.";
+    if (c === "server_unavailable" || c === "upstream_error") return "N8N neatbildēja, tāpēc nav skaidrs, vai rinda tika pievienota. Pirms mēģini vēlreiz, pārbaudi tabulu.";
+    return (e && e.message) || "Neizdevās sazināties ar N8N.";
+  }
+  $("payForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const err = $("pErr"), btn = $("pSubmit");
+    const name = $("pClient").value.trim(), service = $("pSvc").value.trim(), amount = parseFloat($("pAmt").value), due = $("pDate").value;
+    if (!name || !service || !(amount > 0) || !due) { err.textContent = "Aizpildi klienta vārdu, pakalpojumu, summu un apmaksas termiņu."; return; }
+    if (!mcp) { err.textContent = "Lai pievienotu tabulai, lapai jābūt atvērtai claude.ai, ielogojoties."; return; }
+    err.textContent = ""; btn.disabled = true; btn.firstElementChild.textContent = "Pievieno…";
+    try {
+      const started = await mcp.callTool(N8N, "execute_workflow", { workflowId: ONEOFF_WORKFLOW,
+        inputs: { type: "webhook", webhookData: { method: "POST", body: { name, service, amount, dueDate: due, paid: $("pPaid").value === "1" } } } });
+      const p = started.payload || {};
+      const execId = String(p.executionId || p.id || (p.execution && p.execution.id) || "");
+      let status = p.status || "";
+      for (let i = 0; execId && i < 6 && !["success", "error", "crashed", "canceled"].includes(status); i++) {
+        await wait(1500);
+        const r = await mcp.callTool(N8N, "get_execution", { workflowId: ONEOFF_WORKFLOW, executionId: execId, includeData: true, truncateData: 1, nodeNames: ["Pārbaudīt un sagatavot rindu"] }, { cache: false });
+        const ex = (r.payload && r.payload.execution) || {};
+        status = ex.status || status;
+        if (status === "error" || status === "crashed") {
+          const msg = r.payload && r.payload.data && r.payload.data.resultData && r.payload.data.resultData.error && r.payload.data.resultData.error.message;
+          throw new Error("Tabulas darbplūsma apstājās: " + (msg || "nezināma kļūda") + " Rinda netika pievienota.");
+        }
+      }
+      if (status !== "success") toast("Nosūtīts tabulas darbplūsmai. Rinda parādīsies nākamajā tabulas atjaunošanā.");
+      else toast(`Tabulai pievienots: ${name} · ${eur(amount)}`);
+      $("payForm").hidden = true;
+      const d = parse(due); state.month = { y: d.getFullYear(), m: d.getMonth() };
+      refreshSheet();
+    } catch (ex) { err.textContent = ex && ex.code ? n8nError(ex) : (ex && ex.message) || "Neizdevās pievienot rindu."; }
+    btn.disabled = false; btn.firstElementChild.textContent = "Pievienot tabulai";
+  });
+  $("conForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); if (!needDb($("cErr"))) return;
+    const name = $("cClient").value.trim();
+    if (!name || !$("cDate").value) { $("cErr").textContent = "Aizpildi klientu un datumu."; return; }
+    try {
+      await db.collection("consults").add({ clientName: name, date: $("cDate").value, time: $("cTime").value || "", kind: $("cKind").value, where: $("cWhere").value, notes: $("cNotes").value.trim(), done: false, createdAt: Date.now() });
+      $("conForm").hidden = true; toast("Konsultācija pierakstīta");
+    } catch (err) { fail(err); }
+  });
+
+  // Other tasks & reminders: tasks/<id> = { title, due?, client?, done, doneAt, createdAt }
+  $("taskForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const title = $("tTitle").value.trim(); if (!title) return;
+    if (!db) { toast("Lai saglabātu, ielogojies claude.ai."); return; }
+    try {
+      await db.collection("tasks").add({ title, due: $("tDue").value || "", client: $("tClient").value.trim(), done: false, doneAt: null, createdAt: Date.now() });
+      $("tTitle").value = ""; $("tDue").value = ""; $("tClient").value = ""; $("tTitle").focus();
+    } catch (err) { fail(err); }
+  });
+  $("taskMore").onclick = () => { state.taskShowAll = !state.taskShowAll; render(); };
+
+  // --- navigation
+  $("mPrev").onclick = () => { let { y, m } = state.month; m--; if (m < 0) { m = 11; y--; } state.month = { y, m }; render(); };
+  $("mNext").onclick = () => { let { y, m } = state.month; m++; if (m > 11) { m = 0; y++; } state.month = { y, m }; render(); };
+  $("wPrev").onclick = () => { state.week = addDays(state.week, -7); render(); };
+  $("wNext").onclick = () => { state.week = addDays(state.week, 7); render(); };
+  const seg = (a, b, key, val) => { $(a).onclick = () => { state[key] = val[0]; $(a).setAttribute("aria-pressed", "true"); $(b).setAttribute("aria-pressed", "false"); render(); };
+    $(b).onclick = () => { state[key] = val[1]; $(b).setAttribute("aria-pressed", "true"); $(a).setAttribute("aria-pressed", "false"); render(); }; };
+  seg("cUp", "cPast", "consultView", ["up", "past"]);
+  seg("fTodo", "fAll", "fbFilter", ["todo", "all"]);
+  $("fbMore").onclick = () => { state.fbShowAll = !state.fbShowAll; render(); };
+  $("conMore").onclick = () => { state.conShowAll = !state.conShowAll; render(); };
+  $("wPrev").addEventListener("click", () => state.openNotes.clear());
+  $("wNext").addEventListener("click", () => state.openNotes.clear());
+
+  // Weekly tasks per client and week, in feedback/w<monday>_<client>:
+  //   workouts / workoutsAt = this week's workouts done · given / givenAt = feedback given.
+  const TASKS = [
+    { key: "workouts", at: "workoutsAt", label: "Treniņi", done: "Treniņi gatavi" },
+    { key: "given", at: "givenAt", label: "Feedback", done: "Feedback sniegts" },
+  ];
+  const isDone = (f) => !!(f && f.workouts && f.given);
+
+  // --- delegated row actions
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const { act, id } = b.dataset;
+    if (act === "task-done-toggle") { state.taskShowDone = !state.taskShowDone; render(); return; }
+    if (act === "note") {
+      state.openNotes.has(id) ? state.openNotes.delete(id) : state.openNotes.add(id);
+      render(); if (state.openNotes.has(id)) $("fbn-" + id)?.focus();
+      return;
+    }
+    if (!db) { toast("Lai veiktu izmaiņas, ielogojies claude.ai."); return; }
+    try {
+      if (act === "pay-toggle") {
+        const p = state.payments.find((x) => x.id === id);
+        if (p.source === "sheet" && sheet.invoiceNos.has(p.invoiceNo)) { toast("Maini “Apmaksa saņemta” tabulā. Panelis sekos līdzi."); return; }
+        await db.doc("payments/" + id).update({ paid: !p.paid });
+      }
+      else if (act === "todo") { const t = state.tasks.find((x) => x.id === id); await db.doc("tasks/" + id).update({ done: !t.done, doneAt: t.done ? null : todayISO }); }
+      else if (act === "con-toggle") { const c = state.consults.find((x) => x.id === id); await db.doc("consults/" + id).update({ done: !c.done }); }
+      else if (act === "cli-toggle") { const c = state.clients.find((x) => x.id === id); await savePref(id, { feedback: !c.active }); }
+      else if (act === "task") {
+        const t = TASKS.find((x) => x.key === b.dataset.task); if (!t) return;
+        const key = fbKey(id); const cur = state.feedback.find((f) => f.id === key);
+        const on = !(cur && cur[t.key]);
+        await db.doc("feedback/" + key).set({ workouts: false, given: false, ...body(cur), week: iso(state.week), clientId: id, [t.key]: on, [t.at]: on ? todayISO : null });
+      }
+      else if (act === "del") {
+        const tok = b.dataset.col + "/" + id;
+        if (state.confirm !== tok) { state.confirm = tok; render(); return; }
+        state.confirm = null; await db.doc(tok).delete(); toast("Izdzēsts");
+      }
+    } catch (err) { fail(err); }
+  });
+  document.addEventListener("click", (e) => { if (state.confirm && !e.target.closest("[data-act='del']")) { state.confirm = null; render(); } }, true);
+
+  // weekly notes: save on blur
+  document.addEventListener("change", async (e) => {
+    const t = e.target; if (!t.matches("textarea[data-fb]")) return;
+    if (!db) return;
+    const id = t.dataset.fb, key = fbKey(id); const cur = state.feedback.find((f) => f.id === key);
+    try { await db.doc("feedback/" + key).set({ workouts: false, given: false, ...body(cur), week: iso(state.week), clientId: id, note: t.value.trim() }); toast("Piezīme saglabāta"); }
+    catch (err) { fail(err); }
+  });
+
+  // check-in day per client (stored here, not in the sheet)
+  document.addEventListener("change", async (e) => {
+    const t = e.target; if (!t.matches("select[data-day]")) return;
+    if (!db) { toast("Lai veiktu izmaiņas, ielogojies claude.ai."); return; }
+    try { await savePref(t.dataset.day, { feedbackDay: Number(t.value) }); toast("Pārskata diena saglabāta"); } catch (err) { fail(err); }
+  });
+  async function savePref(key, patch) {
+    const cur = state.prefs.find((p) => p.id === key);
+    await db.doc("clientPrefs/" + key).set({ ...body(cur), ...patch });
+  }
+
+  // --- Google Sheet: AKFITNESSLV_Klienti › Klienti
+  // Columns (row 1 headers, matched by name so moved columns still work):
+  //   Klienta vārds → name · Klienta ID → id · Statuss → status · Diena → billing day · Pakalpojums → plan
+  //   Likme (EUR/mēn) → monthly rate · Rēķins nosūtīts → invoice sent · Rēķina Nr. → invoice no.
+  //   Apmaksas termiņš → due date · Apmaksa saņemta → paid · Atgādinājums nosūtīts → reminder · Apturēts → paused
+  // Each row holds only the client's current invoice, so every invoice seen is copied into
+  // payments/inv-<Rēķina Nr.> to keep monthly and year-to-date history after the row is reused.
+  const SHEET_ID = "YOUR_GOOGLE_SHEET_ID";
+  const DRIVE = "Google Drive", DRIVE_TOOL = "download_file_content";
+  const DRIVE_INPUT = { fileId: SHEET_ID, exportMimeType: "text/csv" };
+  const sheet = { rows: null, invoiceNos: new Set(), unnamed: 0, at: null, error: null };
+  const COLS = { name: "Klienta vārds", cid: "Klienta ID", status: "Statuss", day: "Diena", plan: "Pakalpojums", rate: "Likme (EUR/mēn)",
+    sent: "Rēķins nosūtīts", inv: "Rēķina Nr.", due: "Apmaksas termiņš", paid: "Apmaksa saņemta", reminder: "Atgādinājums nosūtīts", paused: "Apturēts", notes: "Piezīmes" };
+
+  function parseCSV(text) {
+    const out = []; let row = [], f = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ",") { row.push(f); f = ""; }
+      else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(f); out.push(row); row = []; f = ""; }
+      else f += ch;
+    }
+    if (f || row.length) { row.push(f); out.push(row); }
+    return out;
+  }
+  const yes = (v) => /^(jā|ja|yes|true|1|x|✓)$/i.test(String(v || "").trim());
+  const num = (v) => { const n = parseFloat(String(v || "").replace(/\s/g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
+  const lvDate = (v) => { const m = String(v || "").match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/); return m ? `${m[3]}-${pad(m[2])}-${pad(m[1])}` : ""; };
+  const slug = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "x";
+
+  function readSheet(csv) {
+    const grid = parseCSV(csv);
+    while (grid.length && !grid[0].some((c) => c.trim())) grid.shift();
+    if (!grid.length) throw new Error("Tabula ir tukša.");
+    const head = grid[0].map((h) => h.trim().toLowerCase());
+    const ix = {}; for (const [k, label] of Object.entries(COLS)) ix[k] = head.indexOf(label.toLowerCase());
+    if (ix.rate < 0 || ix.inv < 0) throw new Error("Pirmajā cilnē neatradu kolonnas “Likme (EUR/mēn)” un “Rēķina Nr.”.");
+    const get = (r, k) => (ix[k] >= 0 ? String(r[ix[k]] || "").trim() : "");
+    const rows = [];
+    grid.slice(1).forEach((r, i) => {
+      const rate = num(get(r, "rate")), name = get(r, "name"), inv = get(r, "inv");
+      if (!name && !rate && !inv) return;
+      const pausedCell = get(r, "paused"), status = get(r, "status");
+      // One-off payments (Statuss = ONE_OFF, added by the "+ Vienreizējs maksājums" form) have no invoice
+      // number; their Klienta ID (ONEOFF-…) stands in for it so they are tracked like invoices.
+      const oneOff = /^one_off$/i.test(status);
+      rows.push({ rowNo: i + 2, name, cid: get(r, "cid"), status, oneOff, day: parseInt(get(r, "day"), 10) || null,
+        plan: get(r, "plan"), rate, sent: yes(get(r, "sent")), inv: inv || (oneOff ? get(r, "cid") || `ONEOFF-row${i + 2}` : ""),
+        due: lvDate(get(r, "due")), paid: yes(get(r, "paid")),
+        reminder: get(r, "reminder"), paused: !!pausedCell && !/^(nē|ne|no)$/i.test(pausedCell) });
+    });
+    return rows;
+  }
+
+  // An invoice counts in the month of its due date (Apmaksas termiņš).
+  // No due date: estimate it as the billing day of the month after the number's month,
+  // the pattern the sheet follows (AKFITLV<MM><YY><seq>: AKFITLV072601 is due 03.08.2026).
+  function invoiceDoc(r) {
+    let date = r.due, estimated = false;
+    if (!date) {
+      const m = r.inv.match(/(\d{2})(\d{2})(\d{2,})$/);
+      let y, mo;
+      if (m && +m[1] >= 1 && +m[1] <= 12) { mo = +m[1] + 1; y = 2000 + +m[2]; if (mo > 12) { mo = 1; y++; } }
+      else { y = now.getFullYear(); mo = now.getMonth() + 1; }
+      date = `${y}-${pad(mo)}-${pad(Math.min(r.day || 1, new Date(y, mo, 0).getDate()))}`;
+      estimated = true;
+    }
+    return { source: "sheet", invoiceNo: r.inv, clientKey: clientKey(r), clientName: r.name || `Bez vārda (${r.rowNo}. rinda)`,
+      service: r.plan || (r.oneOff ? "Vienreizējs maksājums" : "Ikmēneša coaching"), amount: r.rate, date, due: r.due || "", dueEstimated: estimated,
+      paid: r.paid, reminder: !!r.reminder, oneOff: r.oneOff };
+  }
+  const clientKey = (r) => slug(r.cid || r.name || `row-${r.rowNo}`);
+
+  // Copy new or changed sheet invoices into the store, one write at a time, only when something differs.
+  let syncing = false;
+  async function syncInvoices() {
+    if (!db || !sheet.rows || !state.paymentsLoaded || syncing) return;
+    syncing = true;
+    try {
+      for (const r of sheet.rows) {
+        if (!r.inv) continue;
+        const id = "inv-" + slug(r.inv), next = invoiceDoc(r), cur = state.payments.find((p) => p.id === id);
+        const same = cur && Object.keys(next).every((k) => cur[k] === next[k]);
+        if (!same) await db.doc("payments/" + id).set({ ...body(cur), ...next, syncedAt: todayISO });
+      }
+    } catch (err) { console.error(err); }
+    syncing = false;
+  }
+
+  function setSync(kind, text, button) {
+    $("sync").className = "sync" + (kind ? " " + kind : "");
+    $("syncText").textContent = text;
+    $("syncBtn").hidden = !button; if (button) $("syncBtn").textContent = button;
+  }
+  function sheetError(e) {
+    const c = e && e.code;
+    if (c === "needs_reauth") return ["Google Drive savienojums jāatjauno: claude.ai Settings › Connectors, tad pārlādē lapu.", null];
+    if (c === "server_not_connected" || c === "selection_required") return ["Pievieno Google Drive savienojumu claude.ai Settings › Connectors, tad pārlādē lapu.", null];
+    if (c === "approval_required" || c === "not_in_manifest" || c === "consent_required") return ["Lapai vajag tavu atļauju lasīt norēķinu tabulu no Google Drive.", "Atļaut piekļuvi tabulai"];
+    if (c === "blocked_by_policy") return ["Tava organizācija šai lapai bloķē Google Drive.", null];
+    if (c === "tool_error") return ["Google Drive nevarēja atvērt tabulu. Pārbaudi, vai šim Google kontam ir piekļuve AKFITNESSLV_Klienti.", "Mēģināt vēlreiz"];
+    if (c === "not_granted" || c === "capability_disabled" || c === "capability_removed") return ["Norēķinu tabulu šajā skatā nevar nolasīt. Atver lapu claude.ai.", null];
+    return [(e && e.message) || "Neizdevās nolasīt norēķinu tabulu.", "Mēģināt vēlreiz"];
+  }
+  function takeSheet(result) {
+    const p = result && result.payload;
+    const b64 = p && typeof p === "object" ? p.content : null;
+    if (typeof b64 !== "string") throw new Error("Google Drive atgrieza tabulu negaidītā formātā.");
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const rows = readSheet(new TextDecoder("utf-8").decode(bytes));
+    sheet.rows = rows; sheet.error = null;
+    sheet.invoiceNos = new Set(rows.filter((r) => r.inv).map((r) => r.inv));
+    sheet.unnamed = rows.filter((r) => !r.name && !r.oneOff).length;
+    sheet.at = (result.cache && result.cache.storedAt) || Date.now();
+    const t = new Date(sheet.at), n = sheet.invoiceNos.size;
+    setSync("ok", `Sinhronizēts ar norēķinu tabulu · ${rows.length} rindas · ${n} ${pl(n, "rēķins", "rēķini")} · atjaunots ${pad(t.getHours())}:${pad(t.getMinutes())}${result.cache && result.cache.revalidating ? " · atjauno…" : ""}`);
+    deriveClients(); render(); syncInvoices();
+  }
+  let mcp = null;
+  async function connectSheet() {
+    mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null;
+    if (!mcp) { setSync("bad", "Norēķinu tabulu šajā skatā nevar nolasīt. Atver lapu claude.ai, ielogojoties."); return; }
+    mcp.watchTool(DRIVE, DRIVE_TOOL, DRIVE_INPUT, (ev) => {
+      if (ev.type === "data") { try { takeSheet(ev.result); } catch (err) { setSync("bad", err.message, "Mēģināt vēlreiz"); } return; }
+      const [msg, btn] = sheetError(ev.error);
+      if (["needs_reauth", "server_not_connected", "blocked_by_policy", "approval_required", "not_in_manifest"].includes(ev.error && ev.error.code)) { sheet.rows = null; deriveClients(); render(); }
+      setSync("bad", sheet.rows ? msg + " Rāda pēdējo kopiju." : msg, btn);
+    }, { cache: { staleTime: 60000, gcTime: 86400000 }, refetchInterval: 300000 });
+  }
+  async function refreshSheet() {
+    if (!mcp) return;
+    $("syncBtn").disabled = true; setSync("", "Nolasa norēķinu tabulu…");
+    try { takeSheet(await mcp.callTool(DRIVE, DRIVE_TOOL, DRIVE_INPUT, { cache: { staleTime: 0, gcTime: 86400000, refresh: true } })); }
+    catch (err) { const [msg, btn] = sheetError(err); setSync("bad", msg, btn); }
+    $("syncBtn").disabled = false;
+  }
+  $("syncBtn").onclick = refreshSheet;
+
+  // Clients = named sheet rows + this page's own per-client settings (check-in day, weekly tasks on/off).
+  function deriveClients() {
+    if (!sheet.rows) { state.clients = []; return; }
+    const seen = new Set();
+    state.clients = sheet.rows.filter((r) => r.name && !r.oneOff).map((r) => {
+      let key = clientKey(r); while (seen.has(key)) key += "-" + r.rowNo; seen.add(key);
+      const pref = state.prefs.find((p) => p.id === key) || {};
+      return { id: key, name: r.name, plan: r.plan || "—", fee: r.rate, billDay: r.day, row: r, paused: r.paused,
+        feedbackDay: Number.isInteger(pref.feedbackDay) ? pref.feedbackDay : 1, active: !r.paused && pref.feedback !== false };
+    });
+  }
+
+  $("clearEx").onclick = async () => {
+    if (!db) return;
+    const b = $("clearEx");
+    if (b.dataset.armed !== "1") { b.dataset.armed = "1"; b.textContent = "Klikšķini vēlreiz, lai dzēstu"; return; }
+    b.disabled = true; b.textContent = "Dzēš…";
+    try {
+      for (const [col, list] of [["payments", state.payments], ["consults", state.consults], ["feedback", state.feedback]])
+        for (const d of list.filter((x) => x.example)) await db.doc(col + "/" + d.id).delete();
+      toast("Piemēri izdzēsti");
+    } catch (err) { fail(err); }
+    b.disabled = false; b.dataset.armed = ""; b.textContent = "Dzēst piemērus";
+  };
+
+  const fbKey = (clientId) => `w${iso(state.week)}_${clientId}`;
+
+  // --- render
+  function render() {
+    const { y, m } = state.month;
+    const prefix = `${y}-${pad(m + 1)}`;
+    $("mCur").textContent = `${cap(MONTHS_LONG[m])} ${y}`;
+    $("exampleBanner").hidden = !(db && [state.payments, state.consults].some((l) => l.some((x) => x.example)));
+
+    // KPIs
+    const inMonth = state.payments.filter((p) => p.date.startsWith(prefix));
+    const paidM = inMonth.filter((p) => p.paid).reduce((s, p) => s + p.amount, 0);
+    const outM = inMonth.filter((p) => !p.paid).reduce((s, p) => s + p.amount, 0);
+    $("kMonthLbl").textContent = `Apmaksāts · ${MONTHS[m]} ${y}`;
+    $("kMonth").textContent = eur(paidM);
+    $("kMonthSub").textContent = `${eur(paidM + outM)} izrakstīts · ${inMonth.length} ${pl(inMonth.length, "rēķins", "rēķini")}`;
+    // Consultations: upcoming count, how many this week, and the next one.
+    const upcoming = state.consults.filter((c) => !c.done && c.date >= todayISO).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    const weekEnd = iso(addDays(monday(now), 6)), thisWeekCons = upcoming.filter((c) => c.date <= weekEnd).length;
+    $("kCon").textContent = upcoming.length;
+    $("kConSub").textContent = upcoming.length
+      ? `${thisWeekCons} šonedēļ · nākamā ${relDay(upcoming[0].date).toLowerCase()}${upcoming[0].time ? " " + upcoming[0].time : ""}, ${upcoming[0].clientName}`
+      : "Nav pierakstītu konsultāciju";
+    // Tasks: open count; red when something is overdue.
+    const openTasks = state.tasks.filter((t) => !t.done);
+    const lateTasks = openTasks.filter((t) => t.due && t.due < todayISO).length, todayTasks = openTasks.filter((t) => t.due === todayISO).length;
+    $("kTask").textContent = openTasks.length;
+    $("kTask").classList.toggle("red", lateTasks > 0);
+    $("kTaskSub").textContent = openTasks.length
+      ? [lateTasks ? `${lateTasks} ${pl(lateTasks, "kavēts", "kavēti")}` : "", todayTasks ? `${todayTasks} šodien` : "", !lateTasks && !todayTasks ? "Nekas nav steidzams" : ""].filter(Boolean).join(" · ")
+      : "Viss izdarīts";
+
+    renderChart(y, m);
+    renderPayments(inMonth);
+    renderConsults();
+    renderTasks();
+    if (!skipFb) renderFeedback();
+    renderClients();
+    renderHero();
+    $("clientNames").innerHTML = state.clients.map((c) => `<option value="${esc(c.name)}"></option>`).join("");
+  }
+
+  function niceMax(v) { if (v <= 0) return 500; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const k of [1, 2, 2.5, 5, 10]) if (k * p >= v) return k * p; return 10 * p; }
+
+  function renderChart(y, selM) {
+    const W = 720, H = 220, L = 44, R = 8, T = 18, B = 26;
+    const paid = Array(12).fill(0), out = Array(12).fill(0);
+    state.payments.forEach((p) => { if (!p.date.startsWith(String(y))) return; const mi = Number(p.date.slice(5, 7)) - 1; (p.paid ? paid : out)[mi] += p.amount; });
+    const max = niceMax(Math.max(...paid.map((v, i) => v + out[i])));
+    const ih = H - T - B, cw = (W - L - R) / 12, bw = Math.min(30, cw * 0.56);
+    const yy = (v) => T + ih - (v / max) * ih;
+    let s = "";
+    for (let i = 0; i <= 4; i++) { const v = (max / 4) * i, py = yy(v); s += `<line class="grid-l" x1="${L}" x2="${W - R}" y1="${py}" y2="${py}"/><text x="${L - 8}" y="${py + 3}" text-anchor="end">${v >= 1000 ? (v / 1000).toLocaleString("lv-LV") + "k" : v}</text>`; }
+    for (let i = 0; i < 12; i++) {
+      const cx = L + cw * i + cw / 2, x = cx - bw / 2;
+      if (i === selM) s += `<rect class="sel-bg" x="${L + cw * i + 2}" y="${T - 14}" width="${cw - 4}" height="${ih + 14}"/>`;
+      const hp = (paid[i] / max) * ih, ho = (out[i] / max) * ih;
+      if (hp > 0) s += `<rect class="bar-paid" x="${x}" y="${yy(paid[i])}" width="${bw}" height="${hp}"/>`;
+      if (ho > 0) s += `<rect class="bar-out" x="${x}" y="${yy(paid[i] + out[i])}" width="${bw}" height="${ho}"/>`;
+      const tot = paid[i] + out[i];
+      if (tot > 0 && i === selM) s += `<text class="val-l" x="${cx}" y="${yy(tot) - 5}" text-anchor="middle">${eur(tot)}</text>`;
+      s += `<text class="${i === selM ? "cur-l" : ""}" x="${cx}" y="${H - 8}" text-anchor="middle">${MONTHS_CHART[i]}</text>`;
+      s += `<rect class="bar-hit" data-month="${i}" x="${L + cw * i}" y="${T}" width="${cw}" height="${ih + B}"><title>${cap(MONTHS_LONG[i])}: ${eur(paid[i])} apmaksāts, ${eur(out[i])} neapmaksāts</title></rect>`;
+    }
+    $("chart").innerHTML = s;
+    $("chart").setAttribute("aria-label", `Izrakstīts katru mēnesi ${y}. gadā`);
+  }
+  $("chart").addEventListener("click", (e) => { const r = e.target.closest("[data-month]"); if (r) { state.month = { y: state.month.y, m: Number(r.dataset.month) }; render(); } });
+
+  const exTag = (x) => (x.example ? `<span class="ex">piemērs</span>` : "");
+  const delBtn = (col, id) => state.confirm === `${col}/${id}`
+    ? `<button class="btn btn-danger" data-act="del" data-col="${col}" data-id="${id}">Apstiprināt dzēšanu</button>`
+    : `<button class="btn btn-ghost icon-btn" data-act="del" data-col="${col}" data-id="${id}" aria-label="Dzēst">✕</button>`;
+
+  function renderPayments(list) {
+    const rows = [...list].sort((a, b) => a.date.localeCompare(b.date) || a.clientName.localeCompare(b.clientName));
+    if (!rows.length) {
+      $("payRows").innerHTML = `<tr><td colspan="5"><div class="empty" style="margin:4px 0"><b>${cap(MONTHS_IN[state.month.m])} rēķinu nav</b>Rēķini parādās šeit, kad tabulā tiem ir “Rēķina Nr.”. Vienam maksājumam bez rēķina izmanto “+ Vienreizējs maksājums”.</div></td></tr>`;
+      return;
+    }
+    const total = rows.reduce((s, p) => s + p.amount, 0);
+    $("payRows").innerHTML = rows.map((p) => {
+      const live = p.source === "sheet" && sheet.invoiceNos.has(p.invoiceNo);
+      const late = !p.paid && (p.source === "sheet" ? p.date < todayISO : p.date < iso(addDays(now, -14)));
+      const tip = live ? "Apmaksas statuss nāk no tabulas" : p.paid ? "Atzīmēt kā neapmaksātu" : "Atzīmēt kā apmaksātu";
+      const chip = p.paid ? `<button class="chip paid" data-act="pay-toggle" data-id="${p.id}" title="${tip}">Apmaksāts</button>`
+        : `<button class="chip ${late ? "late" : "due"}" data-act="pay-toggle" data-id="${p.id}" title="${tip}">${late ? "Kavēts" : "Neapmaksāts"}</button>`;
+      const meta = [esc(p.service), p.oneOff ? "vienreizējs" : "", p.invoiceNo ? `<span class="inv">${esc(p.invoiceNo)}</span>` : "", p.due ? "" : p.dueEstimated ? "aptuvens termiņš" : "", p.reminder ? "atgādinājums nosūtīts" : ""].filter(Boolean).join(" · ");
+      return `<tr><td class="date">${fmtShort(parse(p.date))}</td><td><div class="who">${esc(p.clientName)}${exTag(p)}</div><div class="svc">${meta}</div></td><td class="num">${eur(p.amount)}</td><td>${chip}</td><td><div class="row-actions">${live ? "" : delBtn("payments", p.id)}</div></td></tr>`;
+    }).join("") + `<tr class="tfoot"><td colspan="2">Kopā ${MONTHS_IN[state.month.m]}</td><td class="num">${eur(total)}</td><td colspan="2"></td></tr>`;
+  }
+
+  function relDay(d) {
+    const diff = Math.round((parse(d) - parse(todayISO)) / 864e5);
+    if (diff === 0) return "Šodien"; if (diff === 1) return "Rīt"; if (diff === -1) return "Vakar";
+    return diff > 0 ? `Pēc ${diff} ${pl(diff, "dienas", "dienām")}` : `Pirms ${-diff} ${pl(-diff, "dienas", "dienām")}`;
+  }
+  function renderConsults() {
+    const up = state.consultView === "up";
+    let list = state.consults.filter((c) => up ? (!c.done && c.date >= todayISO) : (c.done || c.date < todayISO));
+    list.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    if (!up) list.reverse();
+    if (!list.length) {
+      $("conMore").hidden = true;
+      $("conList").innerHTML = `<li class="empty"><b>${up ? "Nav pierakstītu konsultāciju" : "Nav pagājušu konsultāciju"}</b>${up ? "Pieraksti ar “+ Pierakstīt”. Tā būs redzama šeit, līdz atzīmēsi to kā notikušu." : "Šeit nonāk notikušās un pagājušās konsultācijas."}</li>`;
+      return;
+    }
+    const LIMIT = 4, extra = list.length - LIMIT;
+    $("conMore").hidden = extra <= 0;
+    $("conMore").textContent = state.conShowAll ? "Rādīt mazāk" : `Rādīt vēl ${extra}`;
+    if (!state.conShowAll) list = list.slice(0, LIMIT);
+    $("conList").innerHTML = list.map((c, i) => {
+      const d = parse(c.date);
+      return `<li class="consult${up && i === 0 ? " next" : ""}${c.done ? " done" : ""}">
+        <div class="cal" aria-hidden="true"><div class="m">${MONTHS[d.getMonth()].replace(".", "")}</div><div class="d">${d.getDate()}</div><div class="w">${DAYS_SHORT[d.getDay()]}</div></div>
+        <div class="consult-main">${up ? `<span class="rel">${relDay(c.date)}${c.time ? " · " + esc(c.time) : ""}</span>` : ""}
+          <span class="who">${esc(c.clientName)}${exTag(c)}</span>
+          <span class="meta">${esc(c.kind)} · ${esc(c.where || "Tiešsaistē")}${!up && c.time ? " · " + esc(c.time) : ""}</span>
+          ${c.notes ? `<span class="note">${esc(c.notes)}</span>` : ""}</div>
+        <div class="row-actions"><button class="btn" data-act="con-toggle" data-id="${c.id}">${c.done ? "Atsaukt" : "Notika"}</button>${delBtn("consults", c.id)}</div>
+      </li>`;
+    }).join("");
+  }
+
+  function renderFeedback() {
+    const wk = state.week, end = addDays(wk, 6);
+    const thisWeek = iso(wk) === iso(monday(now));
+    $("wCur").textContent = thisWeek ? "Šī nedēļa" : `${fmtShort(wk)} – ${fmtShort(end)}`;
+    $("wCur").title = `${fmtShort(wk)} – ${fmtShort(end)} ${end.getFullYear()}`;
+    const active = state.clients.filter((c) => c.active).sort((a, b) => ((a.feedbackDay + 6) % 7) - ((b.feedbackDay + 6) % 7) || a.name.localeCompare(b.name));
+    const fbOf = (c) => state.feedback.find((f) => f.id === `w${iso(wk)}_${c.id}`);
+    const n = active.length;
+    const done = active.filter((c) => isDone(fbOf(c))).length;
+    const wDone = active.filter((c) => fbOf(c)?.workouts).length, gDone = active.filter((c) => fbOf(c)?.given).length;
+    $("fbCount").textContent = `${done} no ${n} pabeigti`;
+    $("fbSub").textContent = n ? `Treniņi ${wDone}/${n} · Feedback ${gDone}/${n}` : "";
+    $("fbBar").style.width = n ? (done / n) * 100 + "%" : "0";
+    if (thisWeek) {
+      $("kFb").textContent = `${done}/${n}`;
+      const overdue = active.filter((c) => !isDone(fbOf(c)) && iso(addDays(wk, (c.feedbackDay + 6) % 7)) < todayISO).length;
+      $("kFbSub").textContent = n ? (overdue ? `${overdue} ${pl(overdue, "klients", "klienti")} pēc pārskata dienas` : done === n ? "Šonedēļ viss izdarīts" : `Treniņi ${wDone}/${n} · feedback ${gDone}/${n}`) : "Ieslēdz klientiem nedēļas pārskatus";
+    }
+    const todo = n - done;
+    $("fTodo").textContent = `Jāizdara · ${todo}`; $("fAll").textContent = `Visi · ${n}`;
+    // Most urgent first: overdue, due today, then by review day; finished clients last.
+    const rank = (c) => { const f = fbOf(c), d = iso(addDays(wk, (c.feedbackDay + 6) % 7)); return isDone(f) ? 3 : d < todayISO ? 0 : d === todayISO ? 1 : 2; };
+    const sorted = [...active].sort((a, b) => rank(a) - rank(b) || ((a.feedbackDay + 6) % 7) - ((b.feedbackDay + 6) % 7) || a.name.localeCompare(b.name));
+    const pool = state.fbFilter === "todo" ? sorted.filter((c) => !isDone(fbOf(c))) : sorted;
+    const LIMIT = 8, extra = pool.length - LIMIT;
+    $("fbMore").hidden = extra <= 0;
+    $("fbMore").textContent = state.fbShowAll ? "Rādīt mazāk" : `Rādīt vēl ${extra} ${pl(extra, "klientu", "klientus")}`;
+    const shown = state.fbShowAll ? pool : pool.slice(0, LIMIT);
+    if (!n) { $("fbGrid").innerHTML = `<li class="empty" style="border:0"><b>Nav klientu ar nedēļas pārskatiem</b>Klienti nāk no norēķinu tabulas. Ieslēdz viņiem nedēļas pārskatus sadaļā Klienti zemāk.</li>`; return; }
+    if (!shown.length) { $("fbGrid").innerHTML = `<li class="empty" style="border:0"><b>Viss izdarīts</b>Šonedēļ vairs nekas nav jādara. Pabeigtos redzi sadaļā “Visi”.</li>`; return; }
+    $("fbGrid").innerHTML = shown.map((c) => {
+      const f = fbOf(c), dueDate = addDays(wk, (c.feedbackDay + 6) % 7), dueISO = iso(dueDate);
+      const all = isDone(f);
+      const st = all ? "done" : dueISO < todayISO ? "late" : dueISO === todayISO ? "due-today" : "due";
+      const when = all ? "Gatavs" : st === "late" ? `Kavēts · ${DAYS_SHORT[c.feedbackDay]} ${fmtShort(dueDate)}` : st === "due-today" ? "Šodien" : `${cap(DAYS[c.feedbackDay])}, ${fmtShort(dueDate)}`;
+      const ticks = TASKS.map((t) => {
+        const on = !!(f && f[t.key]);
+        return `<button type="button" class="tick" role="checkbox" aria-checked="${on}" data-act="task" data-task="${t.key}" data-id="${c.id}" aria-label="${esc(t.label)}: ${esc(c.name)}" title="${on && f[t.at] ? `${t.done} ${fmtShort(parse(f[t.at]))}` : t.label}"><span class="box" aria-hidden="true"></span>${t.label}</button>`;
+      }).join("");
+      const open = state.openNotes.has(c.id), hasNote = !!(f && f.note);
+      return `<li class="wk-row ${st}">
+        <span class="stripe" aria-hidden="true"></span>
+        <div class="wk-main"><span class="who">${esc(c.name)}</span><span class="meta"><span class="when">${when}</span>${c.plan && c.plan !== "—" ? ` · ${esc(c.plan)}` : ""}</span></div>
+        <div class="ticks">${ticks}</div>
+        <button type="button" class="btn btn-ghost icon-btn note-btn${hasNote ? " has" : ""}" data-act="note" data-id="${c.id}" aria-expanded="${open}" aria-label="Piezīmes: ${esc(c.name)}" title="${hasNote ? esc(f.note) : "Pievienot piezīmi"}">✎</button>
+        ${open ? `<div class="wk-note"><textarea id="fbn-${c.id}" data-fb="${c.id}" rows="2" placeholder="Piezīmes šai nedēļai" aria-label="Piezīmes: ${esc(c.name)}">${esc(f?.note || "")}</textarea></div>` : ""}
+      </li>`;
+    }).join("");
+  }
+
+  // Other tasks: open ones first (overdue, today, dated soonest, then undated newest), done ones folded away.
+  function renderTasks() {
+    const open = state.tasks.filter((t) => !t.done), done = state.tasks.filter((t) => t.done);
+    const urgent = open.filter((t) => t.due && t.due <= todayISO).length;
+    $("taskCount").textContent = open.length ? `${open.length} ${pl(open.length, "atvērts", "atvērti")}${urgent ? ` · ${urgent} šodien vai kavēti` : ""}` : "";
+    open.sort((a, b) => (a.due || "9999") .localeCompare(b.due || "9999") || (b.createdAt || 0) - (a.createdAt || 0));
+    done.sort((a, b) => String(b.doneAt || "").localeCompare(String(a.doneAt || "")));
+    const LIMIT = 6, extra = open.length - LIMIT;
+    $("taskMore").hidden = extra <= 0;
+    $("taskMore").textContent = state.taskShowAll ? "Rādīt mazāk" : `Rādīt vēl ${extra}`;
+    const shown = state.taskShowAll ? open : open.slice(0, LIMIT);
+    const row = (t) => {
+      const st = t.done ? "is-done" : !t.due ? "" : t.due < todayISO ? "is-late" : t.due === todayISO ? "is-today" : "";
+      const due = t.due ? (t.due === todayISO ? "Šodien" : t.due < todayISO && !t.done ? `Kavēts · ${fmtShort(parse(t.due))}` : relDay(t.due) === "Rīt" ? "Rīt" : fmtShort(parse(t.due))) : "";
+      return `<li class="task ${st}">
+        <button type="button" class="tick" role="checkbox" aria-checked="${!!t.done}" data-act="todo" data-id="${t.id}" aria-label="Izdarīts: ${esc(t.title)}"><span class="box" aria-hidden="true"></span></button>
+        <div class="task-main"><span class="t">${esc(t.title)}</span>${due || t.client ? `<span class="meta">${due ? `<span class="due">${due}</span>` : ""}${t.client ? `<span>${esc(t.client)}</span>` : ""}</span>` : ""}</div>
+        ${delBtn("tasks", t.id)}
+      </li>`;
+    };
+    let html = shown.length ? shown.map(row).join("")
+      : `<li class="empty"><b>Nav atvērtu uzdevumu</b>Pieraksti augšā jebko, kas nav saistīts ar nedēļas pārskatiem: piem., “Nosūtīt Ritai ēdienkarti” vai “Pasūtīt mērlenti”.</li>`;
+    if (done.length) {
+      html += `<li><button type="button" class="task-done-toggle" data-act="task-done-toggle" aria-expanded="${state.taskShowDone}">${state.taskShowDone ? "Paslēpt" : "Rādīt"} pabeigtos · ${done.length}</button></li>`;
+      if (state.taskShowDone) html += done.slice(0, 20).map(row).join("");
+    }
+    $("taskList").innerHTML = html;
+  }
+
+  // One-line brief in the header: what needs doing today.
+  function renderHero() {
+    const wk = monday(now);
+    const act = state.clients.filter((c) => c.active);
+    const fbOf = (c) => state.feedback.find((f) => f.id === `w${iso(wk)}_${c.id}`);
+    const left = act.filter((c) => !isDone(fbOf(c))).length;
+    const late = act.filter((c) => !isDone(fbOf(c)) && iso(addDays(wk, (c.feedbackDay + 6) % 7)) < todayISO).length;
+    const next = state.consults.filter((c) => !c.done && c.date >= todayISO).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+    const parts = [`${cap(DAYS[now.getDay()])}, ${now.getDate()}. ${MONTHS_LONG[now.getMonth()]}`];
+    if (act.length) parts.push(left ? `<b>${left}</b> ${pl(left, "klientam", "klientiem")} vēl jāizdara nedēļas pārskats${late ? `, <b>${late}</b> kavēti` : ""}` : "Šīs nedēļas pārskati izdarīti");
+    const dueTasks = state.tasks.filter((t) => !t.done && t.due && t.due <= todayISO).length;
+    if (dueTasks) parts.push(`<b>${dueTasks}</b> ${pl(dueTasks, "uzdevums", "uzdevumi")} šodien`);
+    if (next) parts.push(`nākamā konsultācija <b>${relDay(next.date).toLowerCase()}${next.time ? " " + esc(next.time) : ""}</b> · ${esc(next.clientName)}`);
+    $("heroLine").innerHTML = parts.join(" · ");
+  }
+
+  function renderClients() {
+    if (!sheet.rows) {
+      $("cliCount").textContent = "";
+      $("cliRows").innerHTML = `<tr><td colspan="7"><div class="empty" style="margin:4px 0"><b>Gaida norēķinu tabulu</b>Klienti ielādējas no Klienti cilnes, kad Google Drive ir savienots. Skati statusa rindu sadaļā Norēķini.</div></td></tr>`;
+      return;
+    }
+    const list = [...state.clients].sort((a, b) => (a.billDay || 99) - (b.billDay || 99) || a.name.localeCompare(b.name));
+    const billing = sheet.rows.filter((r) => !r.paused && !r.oneOff), recurring = billing.reduce((s, r) => s + r.rate, 0);
+    $("cliCount").textContent = `${billing.length} ${pl(billing.length, "rinda", "rindas")} ar likmi · ${eur(recurring)} mēnesī${sheet.unnamed ? ` · ${sheet.unnamed} ${pl(sheet.unnamed, "rinda", "rindas")} bez vārda` : ""}`;
+    if (!list.length) { $("cliRows").innerHTML = `<tr><td colspan="7"><div class="empty" style="margin:4px 0"><b>Tabulā nav klientu ar vārdu</b>Aizpildi “Klienta vārds” Klienti cilnē, un viņi parādīsies šeit.</div></td></tr>`; return; }
+    const dayOpts = (sel) => [1, 2, 3, 4, 5, 6, 0].map((d) => `<option value="${d}"${d === sel ? " selected" : ""}>${DAYS_SHORT[d]}</option>`).join("");
+    $("cliRows").innerHTML = list.map((c) => {
+      const r = c.row;
+      const late = r.due && r.due < todayISO;
+      const inv = r.inv ? `<span class="inv">${esc(r.inv)}</span> <span class="chip static ${r.paid ? "paid" : late ? "late" : "due"}">${r.paid ? "Apmaksāts" : late ? "Kavēts" : "Neapmaksāts"}</span>`
+        : `<span class="svc">${r.sent ? "Nosūtīts, bez numura" : "Nav izrakstīts"}</span>`;
+      return `<tr class="${c.paused ? "paused" : ""}">
+      <td><span class="who">${esc(c.name)}</span>${c.paused ? ' <span class="ex">apturēts</span>' : ""}</td><td class="svc">${esc(c.plan)}</td><td class="num">${c.fee ? eur(c.fee) : "—"}</td><td class="num">${c.billDay || "—"}</td>
+      <td>${inv}</td>
+      <td><select id="day-${c.id}" data-day="${c.id}" aria-label="Pārskata diena: ${esc(c.name)}">${dayOpts(c.feedbackDay)}</select></td>
+      <td>${c.paused ? '<span class="svc">Apturēts tabulā</span>' : `<button class="chip ${c.active ? "given" : "due"}" data-act="cli-toggle" data-id="${c.id}" title="${c.active ? "Izslēgt nedēļas pārskatus" : "Ieslēgt nedēļas pārskatus"}">${c.active ? "Ieslēgts" : "Izslēgts"}</button>`}</td></tr>`;
+    }).join("");
+  }
+
+  render();
+  connectSheet();
+
+  // --- data
+  (async () => {
+    db = window.claude && window.claude.use ? await window.claude.use("db") : null;
+    if (!db) { $("offline").hidden = false; return; }
+    const sub = (col, key, map, after) => db.collection(col).onSnapshot((snap) => {
+      state[key] = snap.docs.map((d) => map({ id: d.id, ...d.data() }));
+      after && after();
+      const ae = document.activeElement;
+      if (ae && ae.matches && ae.matches("textarea[data-fb]")) { renderSkipFb(); return; }
+      render();
+    }, (e) => { console.error(e); if (e.code === "revoked") $("offline").hidden = false; });
+    sub("clientPrefs", "prefs", (p) => p, deriveClients);
+    sub("payments", "payments", (p) => ({ ...p, clientName: String(p.clientName || "—"), amount: Number(p.amount) || 0, date: String(p.date || todayISO), paid: !!p.paid }),
+      () => { if (!state.paymentsLoaded) { state.paymentsLoaded = true; syncInvoices(); } });
+    sub("consults", "consults", (c) => ({ ...c, clientName: String(c.clientName || "—"), date: String(c.date || todayISO), time: c.time || "" }));
+    sub("feedback", "feedback", (f) => f);
+    sub("tasks", "tasks", (t) => ({ ...t, title: String(t.title || ""), due: String(t.due || ""), client: String(t.client || ""), done: !!t.done }));
+  })();
+  // While a note is being typed, refresh everything except the weekly cards so the textarea keeps focus.
+  function renderSkipFb() { skipFb = true; try { render(); } finally { skipFb = false; } }
+})();
+</script>
+
+</body></html>
