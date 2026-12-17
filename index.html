@@ -321,7 +321,7 @@ main.wrap { gap: 24px; }
 <main class="wrap">
   <section class="hero anim-in">
     <div>
-      <div class="label">AK Fitness · Anna</div>
+      <div class="label">AK Fitness</div>
       <h1>Treneres <em>panelis</em></h1>
     </div>
     <p id="heroLine"></p>
@@ -783,7 +783,7 @@ main.wrap { gap: 24px; }
 
   // An invoice counts in the month of its due date (Apmaksas termiņš).
   // No due date: estimate it as the billing day of the month after the number's month,
-  // the pattern the sheet follows (AKFITLV<MM><YY><seq>: AKFITLV072601 is due 03.08.2026).
+  // the pattern the sheet follows (AKFITLV<MM><YY><seq>: a number for July 2026 is due in August 2026).
   function invoiceDoc(r) {
     let date = r.due, estimated = false;
     if (!date) {
