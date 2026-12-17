@@ -273,6 +273,8 @@ main.wrap { gap: 24px; }
 .wk-row .note-btn { position: relative; margin-right: 8px; }
 .wk-row .note-btn.has::after { content: ""; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
 .wk-note { grid-column: 2 / -1; padding: 0 8px 10px 0; }
+.wk-note .note-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
+.wk-main .carry { font-size: 12px; color: var(--warn); overflow-wrap: anywhere; }
 .wk-note textarea { width: 100%; min-height: 56px; resize: vertical; border: 1px solid var(--line-strong); background: var(--surface-2); border-radius: var(--r); padding: 6px 8px; font-size: 13px; }
 .more { width: 100%; text-align: center; }
 @media (max-width: 640px) {
@@ -369,14 +371,18 @@ main.wrap { gap: 24px; }
         <button class="btn btn-primary" id="addConBtn"><span>+ Pierakstīt</span></button>
       </div>
       <div class="panel-body">
+        <div class="sync" id="calSync"><span class="dot"></span><span id="calText">Savienojas ar treneres kalendāru…</span></div>
         <form class="form" id="conForm" hidden>
-          <label class="full">Klients<input id="cClient" list="clientNames" required autocomplete="off"></label>
+          <p class="full status-line" style="margin:0">Tiek pievienots <b>treneres Google kalendārā</b>. Tiešsaistes konsultācijai pievieno Google Meet saiti.</p>
+          <label class="full">Klients<input id="cClient" list="clientNames" required autocomplete="off" maxlength="120"></label>
           <label>Datums<input id="cDate" type="date" required></label>
           <label>Laiks<input id="cTime" type="time" value="10:00"></label>
-          <label>Veids<select id="cKind"><option>Pirmā konsultācija</option><option>Atkārtota konsultācija</option><option>Ēdienkartes pārskats</option><option>Ķermeņa sastāva mērījumi</option></select></label>
+          <label>Ilgums<select id="cDur"><option value="30">30 min</option><option value="60" selected>1 h</option><option value="90">1,5 h</option></select></label>
+          <label>Veids<select id="cKind"><option>Uztura konsultācija</option><option>Pirmā konsultācija</option><option>Atkārtota konsultācija</option><option>Ēdienkartes pārskats</option><option>Ķermeņa sastāva mērījumi</option></select></label>
           <label>Kur<select id="cWhere"><option>Tiešsaistē</option><option>Klātienē</option><option>Telefoniski</option></select></label>
-          <label class="full">Piezīmes<input id="cNotes" placeholder="piem., paņemt līdzi ēšanas dienasgrāmatu"></label>
-          <div class="actions"><span class="err" id="cErr"></span><button type="button" class="btn btn-ghost" data-close="conForm">Atcelt</button><button class="btn btn-primary" type="submit"><span>Pierakstīt</span></button></div>
+          <label>Klienta e-pasts (ielūgums, nav obligāts)<input id="cEmail" type="email" maxlength="160" autocomplete="off"></label>
+          <label class="full">Piezīmes<input id="cNotes" maxlength="500" placeholder="piem., paņemt līdzi ēšanas dienasgrāmatu"></label>
+          <div class="actions"><span class="err" id="cErr" role="alert"></span><button type="button" class="btn btn-ghost" data-close="conForm">Atcelt</button><button class="btn btn-primary" type="submit" id="cSubmit"><span>Pierakstīt kalendārā</span></button></div>
         </form>
         <ul class="consults" id="conList"></ul>
         <button class="btn more" id="conMore" hidden></button>
@@ -537,7 +543,7 @@ main.wrap { gap: 24px; }
     $("pErr").textContent = ""; $("pClient").value = ""; $("pSvc").value = "Uztura konsultācija"; $("pAmt").value = 89; $("pPaid").value = "0";
     const { y, m } = state.month; $("pDate").value = (y === now.getFullYear() && m === now.getMonth()) ? iso(addDays(now, 7)) : `${y}-${pad(m + 1)}-01`;
   });
-  $("addConBtn").onclick = () => openForm("conForm", () => { $("cErr").textContent = ""; $("cClient").value = ""; $("cNotes").value = ""; $("cDate").value = iso(addDays(now, 1)); });
+  $("addConBtn").onclick = () => openForm("conForm", () => { $("cErr").textContent = ""; $("cClient").value = ""; $("cNotes").value = ""; $("cEmail").value = ""; $("cDate").value = iso(addDays(now, 1)); });
 
   function needDb(errEl) { if (!db) { errEl.textContent = "Saglabāšanai lapai jābūt atvērtai claude.ai, ielogojoties."; return false; } return true; }
 
@@ -585,14 +591,31 @@ main.wrap { gap: 24px; }
     } catch (ex) { err.textContent = ex && ex.code ? n8nError(ex) : (ex && ex.message) || "Neizdevās pievienot rindu."; }
     btn.disabled = false; btn.firstElementChild.textContent = "Pievienot tabulai";
   });
+  // New consultation → event in the coach's Google Calendar (the calendar is the source of truth for consultations).
   $("conForm").addEventListener("submit", async (e) => {
-    e.preventDefault(); if (!needDb($("cErr"))) return;
-    const name = $("cClient").value.trim();
-    if (!name || !$("cDate").value) { $("cErr").textContent = "Aizpildi klientu un datumu."; return; }
+    e.preventDefault();
+    const err = $("cErr"), btn = $("cSubmit");
+    const name = $("cClient").value.trim(), date = $("cDate").value, time = $("cTime").value || "10:00";
+    const email = $("cEmail").value.trim();
+    if (!name || !date) { err.textContent = "Aizpildi klientu un datumu."; return; }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { err.textContent = "E-pasta adrese neizskatās pareiza."; return; }
+    if (!mcp) { err.textContent = "Lai pierakstītu kalendārā, lapai jābūt atvērtai claude.ai, ielogojoties."; return; }
+    const kind = $("cKind").value, where = $("cWhere").value, mins = Number($("cDur").value) || 60;
+    const [hh, mm] = time.split(":").map(Number);
+    const s = parse(date); s.setHours(hh || 0, mm || 0, 0, 0);
+    const en = new Date(s.getTime() + mins * 60000);
+    const input = { calendarId: CAL_ID, summary: `${name} · ${kind}`, startTime: lt(s), endTime: lt(en),
+      description: [$("cNotes").value.trim(), CAL_TAG].filter(Boolean).join("\n\n") };
+    if (where === "Tiešsaistē") input.addGoogleMeetUrl = true; else input.location = where;
+    if (email) { input.attendees = [{ email }]; input.notificationLevel = "ALL"; } else input.notificationLevel = "NONE";
+    err.textContent = ""; btn.disabled = true; btn.firstElementChild.textContent = "Pieraksta…";
     try {
-      await db.collection("consults").add({ clientName: name, date: $("cDate").value, time: $("cTime").value || "", kind: $("cKind").value, where: $("cWhere").value, notes: $("cNotes").value.trim(), done: false, createdAt: Date.now() });
-      $("conForm").hidden = true; toast("Konsultācija pierakstīta");
-    } catch (err) { fail(err); }
+      await mcp.callTool(CAL, "create_event", input);
+      $("conForm").hidden = true;
+      toast(email ? "Pierakstīts kalendārā, ielūgums nosūtīts klientam" : "Pierakstīts treneres kalendārā");
+      refreshCal();
+    } catch (ex) { err.textContent = calError(ex); }
+    btn.disabled = false; btn.firstElementChild.textContent = "Pierakstīt kalendārā";
   });
 
   // Other tasks & reminders: tasks/<id> = { title, due?, client?, done, doneAt, createdAt }
@@ -648,6 +671,24 @@ main.wrap { gap: 24px; }
       }
       else if (act === "todo") { const t = state.tasks.find((x) => x.id === id); await db.doc("tasks/" + id).update({ done: !t.done, doneAt: t.done ? null : todayISO }); }
       else if (act === "con-toggle") { const c = state.consults.find((x) => x.id === id); await db.doc("consults/" + id).update({ done: !c.done }); }
+      else if (act === "note-task" || act === "note-carry") {
+        // A weekly note can become an "other task" or be carried into next week's check-in row.
+        const ta = $("fbn-" + id), note = (ta ? ta.value : "").trim();
+        if (!note) { toast("Vispirms ieraksti piezīmi."); return; }
+        const c = state.clients.find((x) => x.id === id), key = fbKey(id), cur = state.feedback.find((f) => f.id === key);
+        const base = { workouts: false, given: false, ...body(cur), week: iso(state.week), clientId: id, note };
+        if (act === "note-task") {
+          const due = addDays(state.week, 7 + (((c ? c.feedbackDay : 1) + 6) % 7));
+          await db.collection("tasks").add({ title: note, client: c ? c.name : "", due: iso(due), done: false, doneAt: null, createdAt: Date.now(), source: "feedback" });
+          await db.doc("feedback/" + key).set({ ...base, taskAdded: todayISO });
+          toast("Pievienots citiem uzdevumiem");
+        } else {
+          const nw = addDays(state.week, 7), nkey = `w${iso(nw)}_${id}`, ncur = state.feedback.find((f) => f.id === nkey);
+          await db.doc("feedback/" + nkey).set({ workouts: false, given: false, ...body(ncur), week: iso(nw), clientId: id, carried: note, carriedFrom: iso(state.week) });
+          await db.doc("feedback/" + key).set({ ...base, carriedOn: todayISO });
+          toast("Piezīme būs redzama nākamās nedēļas pārskatā");
+        }
+      }
       else if (act === "cli-toggle") { const c = state.clients.find((x) => x.id === id); await savePref(id, { feedback: !c.active }); }
       else if (act === "task") {
         const t = TASKS.find((x) => x.key === b.dataset.task); if (!t) return;
@@ -807,6 +848,7 @@ main.wrap { gap: 24px; }
   let mcp = null;
   async function connectSheet() {
     mcp = window.claude && window.claude.use ? await window.claude.use("mcp") : null;
+    connectCal();
     if (!mcp) { setSync("bad", "Norēķinu tabulu šajā skatā nevar nolasīt. Atver lapu claude.ai, ielogojoties."); return; }
     mcp.watchTool(DRIVE, DRIVE_TOOL, DRIVE_INPUT, (ev) => {
       if (ev.type === "data") { try { takeSheet(ev.result); } catch (err) { setSync("bad", err.message, "Mēģināt vēlreiz"); } return; }
@@ -823,6 +865,61 @@ main.wrap { gap: 24px; }
     $("syncBtn").disabled = false;
   }
   $("syncBtn").onclick = refreshSheet;
+
+  // --- Google Calendar: the coach's calendar
+  // Consultations are read from it: events whose title or description mentions uzturs, konsultācija,
+  // ēdienkarte or mērījumi, or that were added from this page. New ones are created there.
+  const CAL = "Google Calendar", CAL_ID = "YOUR_CALENDAR_ID", CAL_TAG = "Pievienots no AK Coach Desk";
+  const CONSULT_RE = /uztur|konsult|ēdienkart|edienkart|mērījum|merijum|coach desk/i;
+  const lt = (d) => `${iso(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`;
+  const CAL_INPUT = { calendarId: CAL_ID, startTime: `${iso(addDays(now, -60))}T00:00:00`, endTime: `${iso(addDays(now, 120))}T00:00:00`, orderBy: "startTime", pageSize: 250 };
+  state.calLoaded = false;
+  function setCal(kind, text) { $("calSync").className = "sync" + (kind ? " " + kind : ""); $("calText").textContent = text; }
+  function calError(e) {
+    const c = e && e.code;
+    if (c === "needs_reauth") return "Google Calendar savienojums jāatjauno: claude.ai Settings › Connectors.";
+    if (c === "server_not_connected" || c === "selection_required") return "Pievieno Google Calendar savienojumu claude.ai Settings › Connectors, tad pārlādē lapu.";
+    if (c === "approval_required" || c === "not_in_manifest" || c === "consent_required") return "Lapai vajag tavu atļauju izmantot Google Calendar.";
+    if (c === "blocked_by_policy") return "Tava organizācija šai lapai bloķē Google Calendar.";
+    if (c === "tool_error") return "Google Calendar atteica. Pārbaudi, vai šim Google kontam ir tiesības mainīt treneres kalendāru.";
+    return (e && e.message) || "Neizdevās sazināties ar Google Calendar.";
+  }
+  function eventsFrom(result) {
+    const p = result && result.payload;
+    if (p && Array.isArray(p.events)) return p.events;
+    for (const b of (result && result.content) || []) {
+      if (b && b.type === "text") { try { const j = JSON.parse(b.text); if (j && Array.isArray(j.events)) return j.events; } catch (e) {} }
+    }
+    return [];
+  }
+  const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const https = (u) => (typeof u === "string" && /^https:\/\//.test(u) ? u : "");
+  function takeCal(result) {
+    const evs = eventsFrom(result).filter((ev) => ev && ev.status !== "cancelled" && ev.start && ev.start.dateTime
+      && CONSULT_RE.test(`${ev.summary || ""} ${ev.description || ""}`));
+    state.consults = evs.map((ev) => {
+      const s = new Date(ev.start.dateTime), en = new Date((ev.end && ev.end.dateTime) || ev.start.dateTime);
+      const meet = https(ev.conferenceUrl) || https(ev.conferenceData && ev.conferenceData.videoEntryPoint && ev.conferenceData.videoEntryPoint.uri);
+      return { id: String(ev.id || ""), clientName: String(ev.summary || "Bez nosaukuma"), date: iso(s), time: hm(s), endTime: hm(en),
+        where: meet ? "Google Meet" : String(ev.location || ""), meet, link: https(ev.htmlLink), done: en.getTime() < Date.now() };
+    });
+    state.calLoaded = true;
+    const t = new Date((result && result.cache && result.cache.storedAt) || Date.now()), n = state.consults.length;
+    setCal("ok", `Treneres kalendārs · ${n} ${pl(n, "konsultācija", "konsultācijas")} (2 mēn. atpakaļ, 4 uz priekšu) · atjaunots ${hm(t)}`);
+    render();
+  }
+  function connectCal() {
+    if (!mcp) { setCal("bad", "Treneres kalendāru šajā skatā nevar nolasīt. Atver lapu claude.ai, ielogojoties."); return; }
+    mcp.watchTool(CAL, "list_events", CAL_INPUT, (ev) => {
+      if (ev.type === "data") { try { takeCal(ev.result); } catch (err) { setCal("bad", err.message); } return; }
+      setCal("bad", calError(ev.error) + (state.calLoaded ? " Rāda pēdējo kopiju." : ""));
+    }, { cache: { staleTime: 60000, gcTime: 86400000 }, refetchInterval: 300000 });
+  }
+  async function refreshCal() {
+    if (!mcp) return;
+    try { takeCal(await mcp.callTool(CAL, "list_events", CAL_INPUT, { cache: { staleTime: 0, gcTime: 86400000, refresh: true } })); }
+    catch (e) { setCal("bad", calError(e)); }
+  }
 
   // Clients = named sheet rows + this page's own per-client settings (check-in day, weekly tasks on/off).
   function deriveClients() {
@@ -953,7 +1050,7 @@ main.wrap { gap: 24px; }
     if (!up) list.reverse();
     if (!list.length) {
       $("conMore").hidden = true;
-      $("conList").innerHTML = `<li class="empty"><b>${up ? "Nav pierakstītu konsultāciju" : "Nav pagājušu konsultāciju"}</b>${up ? "Pieraksti ar “+ Pierakstīt”. Tā būs redzama šeit, līdz atzīmēsi to kā notikušu." : "Šeit nonāk notikušās un pagājušās konsultācijas."}</li>`;
+      $("conList").innerHTML = `<li class="empty"><b>${up ? "Nav gaidāmu konsultāciju" : "Nav pagājušu konsultāciju"}</b>${up ? "Šeit redzami treneres kalendāra notikumi ar vārdiem “uzturs”, “konsultācija”, “ēdienkarte” vai “mērījumi”. Jaunu pieraksti ar “+ Pierakstīt”." : "Šeit redzamas pēdējo 2 mēnešu konsultācijas no treneres kalendāra."}</li>`;
       return;
     }
     const LIMIT = 4, extra = list.length - LIMIT;
@@ -966,9 +1063,8 @@ main.wrap { gap: 24px; }
         <div class="cal" aria-hidden="true"><div class="m">${MONTHS[d.getMonth()].replace(".", "")}</div><div class="d">${d.getDate()}</div><div class="w">${DAYS_SHORT[d.getDay()]}</div></div>
         <div class="consult-main">${up ? `<span class="rel">${relDay(c.date)}${c.time ? " · " + esc(c.time) : ""}</span>` : ""}
           <span class="who">${esc(c.clientName)}${exTag(c)}</span>
-          <span class="meta">${esc(c.kind)} · ${esc(c.where || "Tiešsaistē")}${!up && c.time ? " · " + esc(c.time) : ""}</span>
-          ${c.notes ? `<span class="note">${esc(c.notes)}</span>` : ""}</div>
-        <div class="row-actions"><button class="btn" data-act="con-toggle" data-id="${c.id}">${c.done ? "Atsaukt" : "Notika"}</button>${delBtn("consults", c.id)}</div>
+          <span class="meta">${esc(c.time)}–${esc(c.endTime)}${c.where ? " · " + esc(c.where) : ""}</span></div>
+        <div class="row-actions">${up && c.meet ? `<a class="btn" href="${esc(c.meet)}" target="_blank" rel="noopener">Meet ↗</a>` : ""}${c.link ? `<a class="btn btn-ghost" href="${esc(c.link)}" target="_blank" rel="noopener" title="Atvērt Google kalendārā">Kalendārā ↗</a>` : ""}</div>
       </li>`;
     }).join("");
   }
@@ -1015,10 +1111,11 @@ main.wrap { gap: 24px; }
       const open = state.openNotes.has(c.id), hasNote = !!(f && f.note);
       return `<li class="wk-row ${st}">
         <span class="stripe" aria-hidden="true"></span>
-        <div class="wk-main"><span class="who">${esc(c.name)}</span><span class="meta"><span class="when">${when}</span>${c.plan && c.plan !== "—" ? ` · ${esc(c.plan)}` : ""}</span></div>
+        <div class="wk-main"><span class="who">${esc(c.name)}</span><span class="meta"><span class="when">${when}</span>${c.plan && c.plan !== "—" ? ` · ${esc(c.plan)}` : ""}</span>${f && f.carried ? `<span class="carry" title="No nedēļas, kas sākās ${esc(f.carriedFrom || "")}">↪ No iepriekšējās nedēļas: ${esc(f.carried)}</span>` : ""}</div>
         <div class="ticks">${ticks}</div>
         <button type="button" class="btn btn-ghost icon-btn note-btn${hasNote ? " has" : ""}" data-act="note" data-id="${c.id}" aria-expanded="${open}" aria-label="Piezīmes: ${esc(c.name)}" title="${hasNote ? esc(f.note) : "Pievienot piezīmi"}">✎</button>
-        ${open ? `<div class="wk-note"><textarea id="fbn-${c.id}" data-fb="${c.id}" rows="2" placeholder="Piezīmes šai nedēļai" aria-label="Piezīmes: ${esc(c.name)}">${esc(f?.note || "")}</textarea></div>` : ""}
+        ${open ? `<div class="wk-note"><textarea id="fbn-${c.id}" data-fb="${c.id}" rows="2" placeholder="Piezīmes šai nedēļai" aria-label="Piezīmes: ${esc(c.name)}">${esc(f?.note || "")}</textarea>
+          <div class="note-acts"><button type="button" class="btn" data-act="note-task" data-id="${c.id}">+ Citi uzdevumi</button><button type="button" class="btn" data-act="note-carry" data-id="${c.id}">Paturēt nākamajai nedēļai</button><span class="svc">${[f && f.taskAdded ? "Pievienots uzdevumiem" : "", f && f.carriedOn ? "Pārnests uz nākamo nedēļu" : ""].filter(Boolean).join(" · ")}</span></div></div>` : ""}
       </li>`;
     }).join("");
   }
@@ -1109,7 +1206,6 @@ main.wrap { gap: 24px; }
     sub("clientPrefs", "prefs", (p) => p, deriveClients);
     sub("payments", "payments", (p) => ({ ...p, clientName: String(p.clientName || "—"), amount: Number(p.amount) || 0, date: String(p.date || todayISO), paid: !!p.paid }),
       () => { if (!state.paymentsLoaded) { state.paymentsLoaded = true; syncInvoices(); } });
-    sub("consults", "consults", (c) => ({ ...c, clientName: String(c.clientName || "—"), date: String(c.date || todayISO), time: c.time || "" }));
     sub("feedback", "feedback", (f) => f);
     sub("tasks", "tasks", (t) => ({ ...t, title: String(t.title || ""), due: String(t.due || ""), client: String(t.client || ""), done: !!t.done }));
   })();
